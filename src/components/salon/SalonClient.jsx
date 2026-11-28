@@ -630,18 +630,6 @@ function InnerSalonClient({
       return;
     }
 
-    const dateAvailability = serviceAvailabilityMap?.[selectedDate];
-    if (dateAvailability) {
-      const profs = Array.isArray(dateAvailability.professionals) ? dateAvailability.professionals : [];
-      setProfessionals(profs);
-      setProfessionalsError("");
-      setProfessionalsLoading(false);
-      if (profs.length > 0 && !rescheduleContext) {
-        dispatch(setProfessionalOpen({ slug, open: true }));
-      }
-      return;
-    }
-
     let cancelled = false;
 
     async function loadProfessionals() {
@@ -1323,7 +1311,11 @@ function InnerSalonClient({
                           <span className="text-[11px] font-normal text-neutral-500">from</span>
                           <span>
                             {selectedService.currency?.symbol && `${selectedService.currency.symbol}`}
-                            {typeof selectedService.price === "number" ? selectedService.price.toFixed(2) : selectedService.price}
+                            {typeof currentProfessionalPrice === "number"
+                              ? currentProfessionalPrice.toFixed(2)
+                              : (selectedService.price !== null && selectedService.price !== undefined
+                                  ? (typeof selectedService.price === "number" ? selectedService.price.toFixed(2) : selectedService.price)
+                                  : "")}
                           </span>
                         </span>
                       </div>
