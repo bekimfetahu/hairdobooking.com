@@ -1,13 +1,41 @@
- 'use client'
+ 'use client';
 
-import { useState } from "react";
+ import { useEffect, useState } from "react";
+ import Select from 'react-select';
 import PageShell from '@/components/layouts/PageShell';
+import TermsModal from '@/components/modals/TermsModal';
 
 
 export default function RegisterPage() {
     const [loading, setLoading] = useState(false);
     const [errorMsg, setErrorMsg] = useState("");
     const [successMsg, setSuccessMsg] = useState("");
+    const [showTerms, setShowTerms] = useState(false);
+    const [showPrivacy, setShowPrivacy] = useState(false);
+    const [termsAccepted, setTermsAccepted] = useState(false);
+    const [countryOptions, setCountryOptions] = useState([]);
+    const [selectedCountry, setSelectedCountry] = useState(null);
+
+    useEffect(() => {
+        const controller = new AbortController();
+
+        fetch('/api/countries/stripe', {
+            signal: controller.signal,
+            headers: { Accept: 'application/json' },
+        })
+            .then((response) => {
+                if (!response.ok) throw new Error('Unable to load countries');
+                return response.json();
+            })
+            .then((countries) => setCountryOptions(Array.isArray(countries) ? countries : []))
+            .catch((error) => {
+                if (error.name !== 'AbortError') {
+                    console.error('Unable to load Stripe countries:', error);
+                }
+            });
+
+        return () => controller.abort();
+    }, []);
 
     const handleRegister = async (event) => {
         event.preventDefault();
@@ -15,13 +43,20 @@ export default function RegisterPage() {
         setErrorMsg("");
         setSuccessMsg("");
 
+        if (!selectedCountry) {
+            setErrorMsg("Please select your country.");
+            setLoading(false);
+            return;
+        }
+
         const data = {
             company_name: event.target.company_name.value,
             first_name: event.target.first_name.value,
             last_name: event.target.last_name.value,
             email: event.target.email.value,
             phone: event.target.phone.value,
-            termsAccepted: event.target.termsAccepted.checked,
+            country_iso: selectedCountry.value,
+            termsAccepted,
         };
 
 
@@ -121,14 +156,28 @@ export default function RegisterPage() {
                         {/* Form */}
                         <form onSubmit={handleRegister} className="mt-6 space-y-6 flex-1 flex flex-col justify-between">
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                {/* Company Name full row */}
-                                <input
-                                    type="text"
-                                    name="company_name"
-                                    placeholder="Company name *"
-                                    required
-                                    className="w-full px-4 py-3 border border-black/20 rounded-lg focus:ring-2 focus:ring-black focus:outline-none md:col-span-2 text-sm"
-                                />
+                                {/* Business or trading name */}
+                                <div className="md:col-span-2">
+                                    <label
+                                        htmlFor="company_name"
+                                        className="mb-1.5 block text-sm font-medium text-neutral-800"
+                                    >
+                                        Business or Trading Name *
+                                    </label>
+                                    <input
+                                        id="company_name"
+                                        type="text"
+                                        name="company_name"
+                                        placeholder="Enter your business or trading name"
+                                        required
+                                        className="w-full px-4 py-3 border border-black/20 rounded-lg focus:ring-2 focus:ring-black focus:outline-none text-sm"
+                                    />
+                                    <p className="mt-1.5 text-xs leading-5 text-neutral-500">
+                                        If you operate as an individual, enter your own name.
+                                    </p>
+                                </div>
+
+        
 
                                 {/* First & Last Name */}
                                 <input
@@ -159,6 +208,64 @@ export default function RegisterPage() {
                                     placeholder="Phone (optional)"
                                     className="w-full px-4 py-3 border border-black/20 rounded-lg focus:ring-2 focus:ring-black focus:outline-none text-sm"
                                 />
+                                                     {/* Country */}
+                                <div className="md:col-span-2">
+                
+                                    <Select
+                                        inputId="country_iso"
+                                        instanceId="partner-country"
+                                        options={countryOptions}
+                                        value={selectedCountry}
+                                        onChange={setSelectedCountry}
+                                        isSearchable
+                                        placeholder="Select your country"
+                                        noOptionsMessage={() => "No Stripe-supported countries available"}
+                                        classNamePrefix="react-select"
+                                        styles={{
+                                            control: (base, state) => ({
+                                                ...base,
+                                                minHeight: '48px',
+                                                borderRadius: '0.5rem',
+                                                borderColor: state.isFocused ? '#111111' : 'rgba(0, 0, 0, 0.2)',
+                                                boxShadow: state.isFocused ? '0 0 0 2px rgba(0, 0, 0, 0.08)' : 'none',
+                                                '&:hover': {
+                                                    borderColor: '#111111',
+                                                },
+                                            }),
+                                            valueContainer: (base) => ({
+                                                ...base,
+                                                padding: '0 12px',
+                                            }),
+                                            placeholder: (base) => ({
+                                                ...base,
+                                                color: '#737373',
+                                                fontSize: '0.875rem',
+                                            }),
+                                            singleValue: (base) => ({
+                                                ...base,
+                                                color: '#171717',
+                                                fontSize: '0.875rem',
+                                            }),
+                                            option: (base, state) => ({
+                                                ...base,
+                                                backgroundColor: state.isSelected
+                                                    ? '#171717'
+                                                    : state.isFocused
+                                                        ? '#f5f5f5'
+                                                        : '#ffffff',
+                                                color: state.isSelected ? '#ffffff' : '#171717',
+                                                fontSize: '0.875rem',
+                                                cursor: 'pointer',
+                                            }),
+                                            menu: (base) => ({
+                                                ...base,
+                                                zIndex: 50,
+                                                borderRadius: '0.5rem',
+                                                overflow: 'hidden',
+                                            }),
+                                        }}
+                                    />
+                                </div>
                             </div>
 
                             {/* Terms */}
@@ -168,16 +275,29 @@ export default function RegisterPage() {
                                     name="termsAccepted"
                                     type="checkbox"
                                     required
+                                    checked={termsAccepted}
+                                    onChange={(event) => setTermsAccepted(event.target.checked)}
                                     className="mt-1 h-4 w-4 text-black border-black/30 rounded"
                                 />
-                                <label htmlFor="termsAccepted">
-                                    I agree to the
-                                    {" "}
-                                    <a href="/terms" className="font-medium text-primary hover:underline">
-                                        Terms & Conditions
-                                    </a>
+                                <span>
+                                    I agree to the{' '}
+                                    <button
+                                        type="button"
+                                        onClick={() => setShowTerms(true)}
+                                        className="font-medium text-primary hover:underline"
+                                    >
+                                        Terms &amp; Conditions
+                                    </button>{' '}
+                                    and acknowledge the{' '}
+                                    <button
+                                        type="button"
+                                        onClick={() => setShowPrivacy(true)}
+                                        className="font-medium text-primary hover:underline"
+                                    >
+                                        Privacy Policy
+                                    </button>
                                     .
-                                </label>
+                                </span>
                             </div>
 
                             {/* Submit Button */}
@@ -189,6 +309,21 @@ export default function RegisterPage() {
                                 {loading ? "Registering..." : "Start free trial"}
                             </button>
                         </form>
+
+                        <TermsModal
+                            open={showTerms}
+                            onClose={() => setShowTerms(false)}
+                            audience="owner"
+                            slug="terms-and-conditions"
+                            title="Terms & Conditions"
+                        />
+                        <TermsModal
+                            open={showPrivacy}
+                            onClose={() => setShowPrivacy(false)}
+                            audience="owner"
+                            slug="privacy-policy"
+                            title="Privacy Policy"
+                        />
                     </div>
 
                     {/* Right: hero-style image */}

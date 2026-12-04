@@ -188,8 +188,9 @@ summary {
   padding-right: 1rem;
 }
 
-/* Policy content wrapper: used when rendering stored HTML from DB.
-   Keeps raw HTML free of layout chrome while ensuring consistent site typography. */
+/* Rendered legal document wrapper (privacy policy, terms, cookie policy, ...): used when
+   rendering stored HTML from the backend. Keeps raw HTML free of layout chrome while
+   ensuring consistent site typography. */
 .policy-body {
   /* Use Tailwind's prose defaults when available, otherwise provide sensible fallbacks */
   font-family: inherit;

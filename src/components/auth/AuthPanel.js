@@ -284,6 +284,7 @@ export default function AuthPanel({
           phone: signUpData.phone,
           password: signUpData.password,
           password_confirmation: signUpData.confirmPassword,
+          terms_accepted: signUpData.termsAccepted,
         }),
       });
 
@@ -423,16 +424,11 @@ export default function AuthPanel({
             </BlackButton>
           </form>
 
-          {/* Social Sign-in Options */}
-          <div className="my-6 border-t border-black/10" />
-          <div className="space-y-4">
-            <SocialSSOButtons returnUrl={socialReturnUrl || returnUrl} />
-          </div>
-
           {showHeader && (
-            <p className="mt-6 text-center text-sm text-neutral-600">
+            <p className="mt-4 text-center text-sm text-neutral-600">
               Don't have an account?{' '}
               <button
+                type="button"
                 onClick={() => { setMode('signup'); setError(''); }}
                 className="font-semibold text-black hover:underline"
               >
@@ -440,6 +436,12 @@ export default function AuthPanel({
               </button>
             </p>
           )}
+
+          {/* Social Sign-in Options */}
+          <div className="my-6 border-t border-black/10" />
+          <div className="space-y-4">
+            <SocialSSOButtons returnUrl={socialReturnUrl || returnUrl} />
+          </div>
         </div>
       )}
 
