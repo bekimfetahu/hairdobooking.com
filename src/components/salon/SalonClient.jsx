@@ -1897,8 +1897,16 @@ function InnerSalonClient({
                     {/* Professional */}
                     {selectedProfessional && (
                       <div className="flex items-start gap-4 py-4 first:pt-0 last:pb-0">
-                        <div className="mt-0.5 flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg bg-purple-100 text-purple-600">
-                          <User size={18} strokeWidth={1.5} />
+                        <div className="mt-0.5 flex h-8 w-8 flex-shrink-0 items-center justify-center overflow-hidden rounded-lg bg-purple-100 text-xs font-semibold text-purple-700">
+                          {selectedProfessional.avatar ? (
+                            <img
+                              src={selectedProfessional.avatar}
+                              alt={selectedProfessional.full_name}
+                              className="h-full w-full object-cover"
+                            />
+                          ) : (
+                            <span>{(selectedProfessional.full_name || "P").slice(0, 1)}</span>
+                          )}
                         </div>
                         <div className="min-w-0 flex-1">
                           <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-neutral-600">Professional</p>
