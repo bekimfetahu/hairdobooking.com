@@ -15,51 +15,21 @@ import { TestimonialCard } from '@/components/content/Card';
 const testimonials = [
   {
     name: 'Sarah M.',
-    text: 'Found my perfect salon in seconds! The booking was so easy and my hair looks amazing.',
-    role: 'Client',
+    text: 'I needed a last-minute colour appointment and could compare nearby salons without calling around. Booking with my chosen stylist took less than two minutes.',
+    role: 'Hair colour client, London',
   },
   {
     name: 'Emma L.',
-    text: 'Love how simple it is to discover new salons. Never going anywhere else!',
-    role: 'Client',
+    text: 'Being able to see the service, price and available times before booking made it much easier to choose a salon I had not visited before.',
+    role: 'First-time HairdoBooking user',
   },
   {
     name: 'Jessica K.',
-    text: 'So many great salons to choose from. The search feature is incredibly helpful!',
-    role: 'Client',
+    text: 'I booked a cut close to work during my lunch break, received the confirmation immediately and knew exactly what the appointment would cost.',
+    role: 'Regular haircut client, Bromley',
   },
 ];
 
-const salonData = [
-  {
-    id: '1',
-    name: 'Luxe Hair Studio',
-    subtitle: '45 Oxford Street, London',
-    description: 'Premium haircuts and styling',
-    image: '/images/salon-1.jpg',
-  },
-  {
-    id: '2',
-    name: 'The Brick Room',
-    subtitle: '12 Shoreditch, London',
-    description: 'Classic barber experience',
-    image: '/images/salon-2.jpg',
-  },
-  {
-    id: '3',
-    name: 'Pure Beauty Spa',
-    subtitle: '88 Kings Road, Chelsea',
-    description: 'Skin care and facials',
-    image: '/images/salon-3.jpg',
-  },
-  {
-    id: '4',
-    name: 'Neon Nails Bar',
-    subtitle: '23 Camden High St, London',
-    description: 'Nail art and polish',
-    image: '/images/salon-4.jpg',
-  },
-];
 
 const categories = [
   { name: 'Hair', slug: 'hair', image: '/images/category-hair.png' },
@@ -231,9 +201,6 @@ export default function HomeClient({ initialLocation, initialVenues, initialServ
             <h2 className="text-3xl md:text-4xl font-bold tracking-tight text-brand-black mb-4">
               What Our Users Say
             </h2>
-            <p className="text-accent max-w-md mx-auto">
-              Real reviews from real users
-            </p>
           </div>
 
           {/* Testimonials Grid */}
