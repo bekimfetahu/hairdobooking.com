@@ -217,13 +217,14 @@ export default function PartnerPage() {
 
 
                 {/* Image */}
-                <div className="relative max-w-7xl mx-auto px-2 flex justify-center z-10">
+                <div className="relative mx-auto w-full max-w-[1164px] px-0 z-10">
                     <Image
                         src="/images/scheduler-app.png"
                         alt="Scheduler preview"
-                        className="h-auto max-w-full"
-                        width={1416}
-                        height={710}
+                        className="block h-auto w-full"
+                        width={1164}
+                        height={659}
+                        sizes="(min-width: 1196px) 1164px, 100vw"
                     />
                 </div>
             </section>

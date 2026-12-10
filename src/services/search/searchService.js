@@ -42,8 +42,8 @@ export async function searchFeaturedServices({ lat, lon, distance } = {}) {
   try {
     const params = new URLSearchParams();
 
-    if (lat) params.append('lat', lat);
-    if (lon) params.append('lon', lon);
+    if (lat !== undefined && lat !== null) params.append('lat', lat);
+    if (lon !== undefined && lon !== null) params.append('lon', lon);
     if (distance && lat && lon) params.append('distance', distance);
 
     const url = `/api/search/featured-services${params.toString() ? '?' + params.toString() : ''}`;

@@ -24,8 +24,8 @@ export async function GET(req) {
     // Build query parameters for Laravel
     const params = {};
     if (q) params.q = q;
-    if (lat) params.lat = lat;
-    if (lon) params.lon = lon;
+    if (lat !== null) params.lat = lat;
+    if (lon !== null) params.lon = lon;
     if (distance) params.distance = distance;
     if (service) params.service = service;
     if (category) params.category = category;

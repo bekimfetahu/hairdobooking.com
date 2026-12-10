@@ -272,11 +272,20 @@ export default function Hero({
     // If no search query, fetch featured services for new location
     // Otherwise, re-trigger regular search for the new location
     if (!searchQuery.trim()) {
-      searchFeatured({
-        lat: locationData.lat,
-        lon: locationData.lon,
-        distance: searchDistance,
-      }).catch(() => {
+      Promise.all([
+        searchVenues({
+          q: '',
+          lat: locationData.lat,
+          lon: locationData.lon,
+          distance: searchDistance,
+          perPage: 5,
+        }),
+        searchFeatured({
+          lat: locationData.lat,
+          lon: locationData.lon,
+          distance: searchDistance,
+        }),
+      ]).catch(() => {
         // Error fetching featured - continue silently
       });
     } else {
