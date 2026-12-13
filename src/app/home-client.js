@@ -5,6 +5,7 @@ import Hero from '@/components/search/Hero';
 import CardCarousel from '@/components/content/CardCarousel';
 import CategoryCarousel from '@/components/content/CategoryCarousel';
 import { TestimonialCard } from '@/components/content/Card';
+import LaunchOfferModal from '@/components/modals/LaunchOfferModal';
 
 /**
  * Home Page Client Component
@@ -141,6 +142,7 @@ export default function HomeClient({ initialLocation, initialVenues, initialServ
 
   return (
     <div className="min-h-screen">
+      <LaunchOfferModal />
       {/* ===== HERO SECTION ===== */}
       <Hero 
         onSearch={handleSearch}
