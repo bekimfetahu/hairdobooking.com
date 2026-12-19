@@ -175,7 +175,7 @@ export default function PartnerPage() {
                                 sizes="(min-width: 1024px) 58vw, 100vw"
                                 className="object-cover transition duration-700 group-hover:scale-[1.02]"
                             />
-                            <div className="absolute inset-0 bg-gradient-to-t from-black/20 via-black/5 to-transparent" />
+                            <div className="absolute inset-0 bg-gradient-to-t from-black/10 via-black/0 to-transparent" />
                             <div className="relative min-h-[440px]" aria-hidden="true" />
                         </article>
 
@@ -424,23 +424,24 @@ export default function PartnerPage() {
                         </h2>
                     </div>
 
-                    <ol className="mt-14 grid gap-0 md:grid-cols-4">
+                    <ol className="mt-12 grid gap-8 md:mt-16 md:grid-cols-4 md:gap-5">
                         {[
-                            { number: '01', title: 'Create your salon', text: 'Add your business details and the services clients can book.' },
-                            { number: '02', title: 'Get ready for bookings', text: 'Configure your team, calendar and availability.' },
-                            { number: '03', title: 'Welcome your clients', text: 'Receive and organise appointments through HairdoBooking.' },
-                            { number: '04', title: 'Grow with the marketplace', text: 'Make your salon discoverable to clients searching for services.' },
+                            { number: '1', title: 'Create your salon', text: 'Add your business details and the services clients can book.' },
+                            { number: '2', title: 'Get ready for bookings', text: 'Configure your team, calendar and availability.' },
+                            { number: '3', title: 'Welcome your clients', text: 'Receive and organise appointments through HairdoBooking.' },
+                            { number: '4', title: 'Grow with the marketplace', text: 'Make your salon discoverable to clients searching for services.' },
                         ].map((step, index) => (
-                            <li key={step.number} className="relative border-l border-red-100 pb-10 pl-6 last:pb-0 md:border-l-0 md:border-t md:pb-0 md:pl-0 md:pr-7 md:pt-7">
-                                <span className="absolute -left-3 -top-2 text-xs font-bold text-primary md:-left-0 md:-top-10">
+                            <li key={step.number} className="relative pl-16 md:pl-0 md:text-center">
+                                {index < 3 && (
+                                    <span className="absolute left-[23px] top-12 bottom-[-2rem] w-px bg-red-200 md:left-[calc(50%+1.75rem)] md:top-6 md:bottom-auto md:h-px md:w-[calc(100%-1.75rem)]" />
+                                )}
+                                <div className="absolute left-0 top-0 z-10 flex h-12 w-12 items-center justify-center rounded-full border-4 border-white bg-[#d00000] text-base font-extrabold text-white shadow-md md:relative md:mx-auto">
+                                    <span className="text-white" style={{ WebkitTextFillColor: '#ffffff', color: '#ffffff' }}>
                                     {step.number}
-                                </span>
-                                <div className="mb-4 hidden h-px w-full bg-red-100 md:block">
-                                    <span className="block h-px w-8 bg-primary" />
+                                    </span>
                                 </div>
-                                <h3 className="text-xl font-semibold text-[#191919]">{step.title}</h3>
-                                <p className="mt-3 text-sm leading-6 text-neutral-600">{step.text}</p>
-                                {index < 3 && <span className="absolute -left-[5px] bottom-0 h-2 w-2 rounded-full bg-primary md:hidden" />}
+                                <h3 className="pt-1 text-xl font-semibold text-[#191919] md:mt-5 md:pt-0">{step.title}</h3>
+                                <p className="mt-2 text-sm leading-6 text-neutral-600 md:mx-auto md:max-w-[220px]">{step.text}</p>
                             </li>
                         ))}
                     </ol>

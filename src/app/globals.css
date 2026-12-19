@@ -3,6 +3,7 @@
 
 /* Theme variables */
 :root {
+  color-scheme: light;
   --background: #fffdfc;
   --foreground: #171717;
   --surface: #ffffff;
@@ -101,14 +102,6 @@ html {
 
 .show-scrollbar::-webkit-scrollbar-thumb:hover {
   background: #9ca3af;
-}
-
-/* Optional: dark mode */
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
 }
 
 /* Apply variables to body */
