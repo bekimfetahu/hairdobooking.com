@@ -203,33 +203,34 @@ export default function LaunchOfferModal() {
 
               <div className="mt-5 grid gap-3 sm:grid-cols-2">
                 <div className="rounded-xl bg-[#d00000] p-5 text-white shadow-lg">
-                  <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-white">
+                  <p className="text-[15px] font-bold tracking-[0.18em] text-white">
                     1 month free
                   </p>
                   <p className="mt-1 text-sm text-white/90">
                     Free trial · No credit card required
                   </p>
                   <div className="my-4 h-px bg-white/30" />
-                  <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-white">
-                    Then, {duration} paid months at the promotional price
+                  <p className="text-[11px] font-bold tracking-[0.14em] text-white">
+                    Then, {duration} months at our special offer
                   </p>
                   <p className="mt-2 flex flex-wrap items-baseline gap-x-2">
                     <span className="text-3xl font-semibold text-white">{offer.promotionalPrice}</span>
-                    <span className="text-sm text-white/90">per Professional / month</span>
+                    <span className="text-sm text-white/90">per professional / month</span>
                   </p>
                 </div>
 
                 <div className="rounded-xl border border-white/80 bg-white/85 p-5 text-neutral-950 shadow-lg backdrop-blur-sm">
                   <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-neutral-600">
-                    Then standard price
+                    Standard Subscription Price
                   </p>
                   <p className="mt-2 flex flex-wrap items-baseline gap-x-2">
-                    <span className="text-3xl font-semibold">{offer.standardPrice}</span>
-                    <span className="text-sm text-neutral-600">per Professional / month</span>
+                    <span className="text-3xl font-semibold text-neutral-500">{offer.standardPrice}</span>
+                    <span className="text-sm text-neutral-600">per professional / month</span>
                   </p>
-                  <p className="mt-3 text-xs font-semibold uppercase tracking-[0.15em] text-neutral-500">
-                    Standard subscription
+                  <p className="mt-3 text-xs font-semibold  tracking-[0.15em] text-neutral-500">
+                   You can cancel anytime
                   </p>
+
                 </div>
               </div>
 
