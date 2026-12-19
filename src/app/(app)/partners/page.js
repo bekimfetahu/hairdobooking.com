@@ -21,13 +21,15 @@ import {
     UsersRound,
     Scissors,
     ArrowDownRight,
+    Link2,
+    TicketPercent,
 } from "lucide-react";
 
 // ----- Content data (adapted from lovable.dev ListYourSalon) -----
 const bullets = [
-    'No more switching between platforms',
-    'No more double bookings',
-    'No more messy schedules',
+    'Manage bookings from any source',
+    'Keep track of appointments and reservations',
+    'Avoid double bookings and scheduling conflicts',
 ];
 
 export default function PartnerPage() {
@@ -54,12 +56,12 @@ export default function PartnerPage() {
                         <h1 className="text-4xl md:text-6xl font-semibold tracking-tight leading-[1.1] mb-6 text-foreground">
                             All Your Bookings.
                             <br className="hidden md:block" />
-                            <span style={{ color: accent }}>One Simple System.</span>
+                            <span style={{ color: accent }}>One Simple Calendar.</span>
                             <span className="block w-24 h-1 rounded-full mt-4" style={{ background: accent }} />
                         </h1>
 
                         <p className="text-lg text-muted-foreground leading-relaxed mb-8 max-w-2xl">
-                            Manage appointments from marketplaces, social media, and your own clients — all in one place, without the chaos.
+                            Manage appointments from marketplaces, social media, and your own clients, all in one place, without the chaos.
                         </p>
 
                         <ul className="space-y-3 mb-10">
@@ -332,7 +334,8 @@ export default function PartnerPage() {
             >
                 <div className="pointer-events-none absolute -right-24 -top-24 h-80 w-80 rounded-full bg-red-100/60 blur-3xl" />
                 <div className="pointer-events-none absolute -bottom-32 left-1/3 h-72 w-72 rounded-full bg-[#f5c7c2]/35 blur-3xl" />
-                <div className="mx-auto grid max-w-6xl gap-14 px-5 sm:px-6 lg:grid-cols-[0.85fr_1.15fr] lg:items-center">
+                <div className="mx-auto max-w-6xl px-5 sm:px-6">
+                    <div className="grid gap-14 lg:grid-cols-[0.85fr_1.15fr] lg:items-center">
                     <div>
                         <p className="text-xs font-bold uppercase tracking-[0.24em] text-primary">Marketplace discovery</p>
                         <h2 className="mt-4 text-3xl font-semibold tracking-tight md:text-5xl">
@@ -343,27 +346,97 @@ export default function PartnerPage() {
                         </p>
                     </div>
 
-                    <ol className="space-y-3">
+                    <div>
+                        <div className="group relative">
+                            <div className="absolute -inset-4 -z-10 rounded-[2rem] bg-gradient-to-br from-red-100/70 via-white to-rose-50/80 blur-xl" />
+                            <Image
+                                src="/images/search-salon-map.png"
+                                alt="HairdoBooking marketplace search showing salon locations on a map and salon result cards"
+                                width={751}
+                                height={495}
+                                sizes="(min-width: 1024px) 55vw, 100vw"
+                                className="relative h-auto w-full rounded-xl shadow-[0_16px_42px_rgba(208,0,0,0.12)] transition duration-700 group-hover:scale-[1.015]"
+                            />
+                        </div>
+
+                    </div>
+                    </div>
+
+                    <ol className="mt-12 grid gap-4 md:grid-cols-3">
                         {[
                             { number: '01', icon: Search, title: 'Discover salon', text: 'Clients search by service, place and salon.' },
                             { number: '02', icon: Heart, title: 'Choose a preferred salon', text: 'Signed-in clients can set the salon they want to return to.' },
                             { number: '03', icon: CalendarCheck2, title: 'Book again', text: 'Their preferred salon provides a direct path back to its services and availability.' },
                         ].map(({ number, icon: Icon, title, text }) => (
-                            <li key={number} className="grid grid-cols-[52px_1fr_auto] items-center gap-4 rounded-2xl border border-red-100 bg-white/90 p-5 shadow-sm backdrop-blur-sm">
-                                <span className="text-2xl font-light text-primary/40">{number}</span>
-                                <div className="flex gap-4">
+                            <li key={number} className="rounded-2xl border border-red-100 bg-white/90 p-6 shadow-sm backdrop-blur-sm">
+                                <div className="flex items-center justify-between">
+                                    <span className="text-2xl font-light text-primary/40">{number}</span>
+                                    <span className="flex h-11 w-11 items-center justify-center rounded-full bg-red-50 text-primary">
+                                        <Icon className="h-5 w-5" />
+                                    </span>
+                                </div>
+                                <h3 className="mt-6 font-semibold">{title}</h3>
+                                <p className="mt-2 text-sm leading-6 text-neutral-600">{text}</p>
+                            </li>
+                        ))}
+                    </ol>
+                    </div>
+            </section>
+
+            {/* MARKETPLACE & 24/7 BOOKINGS */}
+            <section className="bg-white py-20 md:py-28">
+                <div className="mx-auto grid max-w-6xl items-center gap-14 px-5 sm:px-6 lg:grid-cols-[1.05fr_0.95fr]">
+                    <div>
+                        <p className="text-xs font-bold uppercase tracking-[0.24em] text-primary">Marketplace &amp; 24/7 bookings</p>
+                        <h2 className="mt-4 text-3xl font-semibold tracking-tight text-[#191919] md:text-5xl">
+                            More Visibility. <span className="block text-primary">More Bookings. 24/7.</span>
+                        </h2>
+                        <p className="mt-6 text-lg leading-8 text-neutral-600">
+                            Let customers discover your salon and book appointments 24/7 through your dedicated page on the HairdoBooking marketplace.
+                        </p>
+
+                        <div className="mt-8 space-y-5">
+                            {[
+                                {
+                                    icon: Store,
+                                    title: 'Your Own Salon Page',
+                                    text: 'Showcase your salon, services and professionals on the HairdoBooking marketplace.',
+                                },
+                                {
+                                    icon: Link2,
+                                    title: 'Shareable Booking Links',
+                                    text: 'Share direct booking links to your salon, services or professionals via Facebook, WhatsApp, email or SMS.',
+                                },
+                                {
+                                    icon: TicketPercent,
+                                    title: 'Promotional Vouchers',
+                                    text: 'Create and share vouchers to attract customers and encourage bookings.',
+                                },
+                            ].map(({ icon: Icon, title, text }) => (
+                                <div key={title} className="flex gap-4">
                                     <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-red-50 text-primary">
                                         <Icon className="h-5 w-5" />
                                     </span>
                                     <div>
-                                        <h3 className="font-semibold">{title}</h3>
+                                        <h3 className="font-semibold text-[#191919]">{title}</h3>
                                         <p className="mt-1 text-sm leading-6 text-neutral-600">{text}</p>
                                     </div>
                                 </div>
-                                <ArrowRight className="hidden h-5 w-5 text-neutral-300 sm:block" />
-                            </li>
-                        ))}
-                    </ol>
+                            ))}
+                        </div>
+                    </div>
+
+                    <div className="group relative mx-auto w-full max-w-sm">
+                        <div className="absolute -inset-5 -z-10 rounded-[2rem] bg-gradient-to-br from-red-100/70 via-white to-rose-50/80 blur-xl" />
+                        <Image
+                            src="/images/book-now.png"
+                            alt="HairdoBooking salon booking page with service details and Book now action"
+                            width={414}
+                            height={610}
+                            sizes="(min-width: 1024px) 40vw, 90vw"
+                            className="relative h-auto w-full shadow-[0_16px_42px_rgba(208,0,0,0.12)] transition duration-700 group-hover:scale-[1.015]"
+                        />
+                    </div>
                 </div>
             </section>
 
