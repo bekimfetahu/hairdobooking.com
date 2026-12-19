@@ -173,7 +173,7 @@ export default function PartnerPage() {
                                 alt="Modern salon interior with professional styling stations"
                                 fill
                                 sizes="(min-width: 1024px) 58vw, 100vw"
-                                className="object-cover transition duration-700 group-hover:scale-[1.02]"
+                                className="object-cover object-right transition duration-700 group-hover:scale-[1.02]"
                             />
                             <div className="absolute inset-0 bg-gradient-to-t from-black/10 via-black/0 to-transparent" />
                             <div className="relative min-h-[440px]" aria-hidden="true" />
