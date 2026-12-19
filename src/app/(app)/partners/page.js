@@ -183,7 +183,7 @@ export default function PartnerPage() {
 
                         <div className="grid content-start gap-4">
                             <h2 className="px-1 text-3xl font-semibold tracking-tight text-[#191919] md:text-4xl">
-                                Salon software that feels made for your working day.
+                                Salon software built for <span className="text-primary">your working day.</span>
                             </h2>
 
                             <article className="rounded-3xl bg-[#FFF5F3] p-7">
@@ -235,7 +235,7 @@ export default function PartnerPage() {
                     <div className="relative mb-12 max-w-3xl">
                         <p className="text-xs font-bold uppercase tracking-[0.24em] text-primary">Tools for daily momentum</p>
                         <h2 className="mt-4 text-3xl font-semibold tracking-tight text-[#191919] md:text-5xl">
-                            Your entire salon. <span className="block">Beautifully organised.</span>
+                            Your entire salon. <span className="block text-primary">Beautifully organised.</span>
                         </h2>
                     </div>
 
@@ -285,7 +285,7 @@ export default function PartnerPage() {
                     <div className="mb-10 max-w-3xl">
                         <p className="text-xs font-bold uppercase tracking-[0.24em] text-primary">Offline appointment exports</p>
                         <h2 className="mt-4 text-3xl font-semibold tracking-tight text-[#191919] md:text-5xl">
-                            Take the day&apos;s plan with you.
+                            Take the day&apos;s plan <span className="text-primary">with you.</span>
                         </h2>
                     </div>
 
@@ -461,7 +461,7 @@ export default function PartnerPage() {
                     <div className="flex flex-col justify-center py-4 lg:pl-8">
                         <p className="text-xs font-bold uppercase tracking-[0.24em] text-primary">A different approach</p>
                         <h2 className="mt-4 text-3xl font-semibold tracking-tight text-[#191919] md:text-5xl">
-                            Your reputation is more than a star rating.
+                            Your reputation is more than <span className="text-primary">a star rating.</span>
                         </h2>
                         <p className="mt-6 text-lg leading-8 text-neutral-600">
                             HairdoBooking keeps the practical booking experience connected to the real relationships salons build with clients.
@@ -493,7 +493,7 @@ export default function PartnerPage() {
                     <div className="max-w-2xl">
                         <p className="text-xs font-bold uppercase tracking-[0.24em] text-primary">How it works</p>
                         <h2 className="mt-4 text-3xl font-semibold tracking-tight text-[#191919] md:text-5xl">
-                            From setup to your next booking.
+                            From setup to your <span className="text-primary">next booking.</span>
                         </h2>
                     </div>
 
