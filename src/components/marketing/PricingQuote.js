@@ -1,7 +1,13 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { BadgePercent } from "lucide-react";
+
+const Skeleton = ({ className = "" }) => (
+    <span
+        aria-hidden="true"
+        className={`inline-block animate-pulse rounded bg-neutral-200 ${className}`}
+    />
+);
 
 export default function PricingQuote({ numberOfUsers, billingFrequency, variant }) {
     const [quote, setQuote] = useState(null);
@@ -53,6 +59,15 @@ export default function PricingQuote({ numberOfUsers, billingFrequency, variant 
 
 
     if (variant === "starter") {
+        if (loading) {
+            return (
+                <div className="mt-5 flex h-12 items-end gap-2" aria-label="Calculating price">
+                    <Skeleton className="h-10 w-28" />
+                    <Skeleton className="mb-1 h-4 w-20" />
+                </div>
+            );
+        }
+
         return (
             <div className="mt-5 flex items-end gap-2">
                 <span className="text-4xl font-semibold text-neutral-950">
@@ -70,42 +85,53 @@ export default function PricingQuote({ numberOfUsers, billingFrequency, variant 
     }
 
     return (
-        <div className="space-y-4 rounded-md  bg-neutral-50 p-4">
-            <p className="text-[12px] font-semibold uppercase tracking-[0.2em] text-neutral-800">
-                {isReady ? "Monthly subscription" : <span className="inline-block h-3 w-24 rounded bg-neutral-100" />}
+        <div className="space-y-4 rounded-md bg-neutral-50 p-4">
+            <p className="text-[12px] font-semibold uppercase tracking-[0.2em] text-primary">
+                Monthly subscription
             </p>
 
-            <div className="flex items-end gap-3">
-                <span className="text-4xl font-semibold tracking-[-0.04em] text-neutral-950">
-                    {isReady ? `£${quote.pay_price}` : "£—"}
-                </span>
-                <span className="pb-1 text-sm font-medium text-neutral-600">
-                    {isReady
-                        ? `per ${frequencyLabel}`
-                        : loading
-                            ? "Calculating price…"
-                            : error
-                                ? "Price unavailable"
-                                : "Set active professionals"}
-                </span>
+            <div className="flex h-[44px] items-end gap-3">
+                {loading ? (
+                    <>
+                        <Skeleton className="h-11 w-36" />
+                        <Skeleton className="mb-1 h-4 w-20" />
+                    </>
+                ) : (
+                    <>
+                        <span className="text-4xl font-semibold tracking-[-0.04em] text-neutral-950">
+                            {isReady ? `£${quote.pay_price}` : error ? "£—" : "£—"}
+                        </span>
+                        <span className="pb-1 text-sm font-medium text-neutral-600">
+                            {isReady
+                                ? `per ${frequencyLabel}`
+                                : error
+                                    ? "Unable to calculate"
+                                    : "Set active professionals"}
+                        </span>
+                    </>
+                )}
             </div>
 
-            <div className="space-y-2 rounded-md border border-black/10 bg-white p-3 text-sm text-neutral-700">
-                <div className="flex items-center justify-between gap-3">
+            <div className="h-[104px] space-y-2 rounded-md border border-black/10 bg-white p-3 text-sm text-neutral-700">
+                <div className="flex h-6 items-center justify-between gap-3">
                     <span className="text-neutral-600">Base price</span>
-                    <span className="font-medium text-neutral-900">{isReady ? `£${quote.base_price}` : "£—"}</span>
+                    {loading
+                        ? <Skeleton className="h-4 w-16" />
+                        : <span className="font-medium text-neutral-900">{isReady ? `£${quote.base_price}` : "£—"}</span>}
                 </div>
-                <div className="flex items-center justify-between gap-3 text-neutral-600">
+                <div className="flex h-6 items-center justify-between gap-3 text-neutral-600">
                     <span>
                         Team discount
                     </span>
-                    <span className="font-semibold">
-                        {isReady ? `${quote.discount_percent}%` : "—"}
-                    </span>
+                    {loading
+                        ? <Skeleton className="h-4 w-10" />
+                        : <span className="font-semibold">{isReady ? `${quote.discount_percent}%` : "—"}</span>}
                 </div>
-                <div className="flex items-center justify-between gap-3 text-neutral-600">
+                <div className="flex h-6 items-center justify-between gap-3 text-neutral-600">
                     <span>You save</span>
-                    <span className="font-semibold text-neutral-900">{isReady ? `£${quote.discount_amount}` : "£—"}</span>
+                    {loading
+                        ? <Skeleton className="h-4 w-16" />
+                        : <span className="font-semibold text-neutral-900">{isReady ? `£${quote.discount_amount}` : "£—"}</span>}
                 </div>
             </div>
         </div>

@@ -182,47 +182,47 @@ export default function PartnerPage() {
                             <div className="relative min-h-[440px]" aria-hidden="true" />
                         </article>
 
-                        <div className="grid content-start gap-4">
+                        <div className="grid content-start gap-2">
                             <h2 className="px-1 text-3xl font-semibold tracking-tight text-[#191919] md:text-4xl">
                                 Salon software built for <span className="text-primary">your working day.</span>
                             </h2>
 
-                            <article className="rounded-3xl bg-[#FFF5F3] p-7">
+                            <article className="rounded-2xl bg-[#FFF5F3] p-4">
                                 <div className="flex items-center gap-3">
                                     <Zap className="h-7 w-7 shrink-0 text-primary" />
                                     <h3 className="text-xl font-semibold text-[#191919]">Get started faster</h3>
                                 </div>
-                                <p className="mt-3 leading-6 text-neutral-600">
+                                <p className="mt-1 leading-5 text-neutral-600">
                                     Choose from common salon services, then tailor the details you need instead of starting from a blank page.
                                 </p>
                             </article>
 
-                            <article className="rounded-3xl bg-[#FFF5F3] p-7">
+                            <article className="rounded-2xl bg-[#FFF5F3] p-4">
                                 <div className="flex items-center gap-3">
                                     <Scissors className="h-7 w-7 shrink-0 text-primary" />
                                     <h3 className="text-xl font-semibold text-[#191919]">Built for salons</h3>
                                 </div>
-                                <p className="mt-3 leading-6 text-neutral-600">
+                                <p className="mt-1 leading-5 text-neutral-600">
                                     Services, appointments and team schedules sit in a system designed for hair and beauty professionals.
                                 </p>
                             </article>
 
-                            <article className="rounded-3xl bg-[#FFF5F3] p-7">
+                            <article className="rounded-2xl bg-[#FFF5F3] p-4">
                                 <div className="flex items-center gap-3">
                                     <Sparkles className="h-7 w-7 shrink-0 text-primary" />
                                     <h3 className="text-xl font-semibold text-[#191919]">Custom services</h3>
                                 </div>
-                                <p className="mt-3 leading-6 text-neutral-600">
+                                <p className="mt-1 leading-5 text-neutral-600">
                                     Create your own services when a preloaded option does not fit.
                                 </p>
                             </article>
 
-                            <article className="rounded-3xl bg-[#FFF5F3] p-7">
+                            <article className="rounded-2xl bg-[#FFF5F3] p-4">
                                 <div className="flex items-center gap-3">
                                     <BellRing className="h-7 w-7 shrink-0 text-primary" />
                                     <h3 className="text-xl font-semibold text-[#191919]">Fewer no-shows</h3>
                                 </div>
-                                <p className="mt-3 leading-6 text-neutral-600">
+                                <p className="mt-1 leading-5 text-neutral-600">
                                     Keep clients informed with email notifications and optional SMS reminders.
                                 </p>
                             </article>
