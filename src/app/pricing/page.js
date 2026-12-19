@@ -41,11 +41,11 @@ export default function PricingPage() {
                         <p className="text-sm font-semibold uppercase tracking-[0.25em] text-primary">Pricing</p>
 
                         <h1 className="font-semibold max-w-xl text-4xl tracking-[-0.06em] text-neutral-950 md:text-5xl xl:text-[3.25rem]">
-                            Pay only for <span className="text-primary">active professionals</span>
+                            Unlimited salons. Pay only for <span className="text-primary">active professionals</span>
                         </h1>
 
                         <p className="max-w-xl text-base leading-8 text-neutral-600 md:text-lg">
-                            Only professionals who take appointments count towards your subscription. Your salon pages in the marketplace are included at no extra cost, and there is no booking or appointment fee. We only pass through the standard Stripe processing fees for each transaction, which vary by location and payment method. Receptionists, managers, accountants and other administrative staff are included at no extra cost.
+                            Create as many salons as you need at no extra cost. Your subscription is based only on active professionals who take appointments. Marketplace pages are included, with no booking or appointment fee. We only pass through standard Stripe processing fees for each transaction, which vary by location and payment method. Receptionists, managers, accountants and other administrative staff are included at no extra cost.
                         </p>
 
                         <div className="flex flex-wrap items-center gap-3 mt-24">
@@ -66,12 +66,12 @@ export default function PricingPage() {
                             </div>
                             <div>
                                 <p className="text-lg font-semibold text-primary">Calculate your monthly price</p>
-                                <p className="text-sm text-neutral-500">Only active professionals are billable</p>
+                                <p className="text-sm text-neutral-500">Unlimited salons. Pay only for active professionals.</p>
                             </div>
                         </div>
 
                         <div className="mt-6 space-y-5 text-sm leading-7 text-neutral-600">
-                            <p>Choose how many active professionals you need.</p>
+                            <p>Open as many salons as you need. Choose the number of active professionals who can take bookings.</p>
 
                             <div className="space-y-4 rounded-xl border border-black/10 bg-neutral-50 p-4">
                                 <div className="flex items-center justify-between text-sm">
