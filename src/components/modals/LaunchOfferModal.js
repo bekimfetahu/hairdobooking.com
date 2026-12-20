@@ -251,7 +251,7 @@ export default function LaunchOfferModal() {
 
               <div className="mt-5">
                 <Link
-                  href="/register"
+                  href="/partners/register"
                   onClick={close}
                   className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-neutral-950 px-7 py-3.5 text-sm font-semibold text-white transition hover:bg-neutral-800 focus:outline-none focus:ring-2 focus:ring-neutral-900 focus:ring-offset-2 sm:w-auto"
                 >
