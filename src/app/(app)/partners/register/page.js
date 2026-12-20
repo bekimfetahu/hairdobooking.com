@@ -218,6 +218,8 @@ export default function RegisterPage() {
                                         value={selectedCountry}
                                         onChange={setSelectedCountry}
                                         isSearchable
+                                        menuPortalTarget={typeof document !== 'undefined' ? document.body : null}
+                                        menuPosition="fixed"
                                         placeholder="Select your country"
                                         noOptionsMessage={() => "No Stripe-supported countries available"}
                                         classNamePrefix="react-select"
@@ -259,9 +261,13 @@ export default function RegisterPage() {
                                             }),
                                             menu: (base) => ({
                                                 ...base,
-                                                zIndex: 50,
+                                                zIndex: 1200,
                                                 borderRadius: '0.5rem',
                                                 overflow: 'hidden',
+                                            }),
+                                            menuPortal: (base) => ({
+                                                ...base,
+                                                zIndex: 1200,
                                             }),
                                         }}
                                     />
