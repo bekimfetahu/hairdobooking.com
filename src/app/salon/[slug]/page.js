@@ -6,7 +6,11 @@ import { notFound } from "next/navigation";
 
 export default async function SalonPage({ params, searchParams }) {
   const { slug } = await params;
-  const { preview_token } = (await searchParams) || {};
+  const {
+    preview_token,
+    s: initialServiceUuid,
+    e: initialProfessionalUuid,
+  } = (await searchParams) || {};
 
   if (!slug) {
     console.warn("[SalonPage] missing slug param, returning 404");
@@ -45,7 +49,13 @@ export default async function SalonPage({ params, searchParams }) {
       customHeaderContent={<SalonHeader salon={salon} />}
       contentClassName="mt-6"
     >
-      <SalonClient slug={slug} initialSalon={salon} previewToken={preview_token || null} />
+      <SalonClient
+        slug={slug}
+        initialSalon={salon}
+        previewToken={preview_token || null}
+        initialServiceUuid={initialServiceUuid || null}
+        initialProfessionalUuid={initialProfessionalUuid || null}
+      />
     </PageShell>
   );
 }

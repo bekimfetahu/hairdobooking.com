@@ -4,12 +4,14 @@ import SalonHeader from "@/components/salon/SalonHeader";
 import { sendRequest } from "@/services/sendRequest";
 import { notFound } from "next/navigation";
 
-export default async function SalonServicePage({ params }) {
+export default async function SalonServicePage({ params, searchParams }) {
   const { slug, serviceUuid } = await params;
+  const { e: initialProfessionalUuid } = (await searchParams) || {};
 
   if (!slug || !serviceUuid) {
     notFound();
   }
+
 
   let salon = null;
   try {
@@ -30,7 +32,12 @@ export default async function SalonServicePage({ params }) {
       customHeaderContent={<SalonHeader salon={salon} />}
       contentClassName="mt-6"
     >
-      <SalonClient slug={slug} initialSalon={salon} initialServiceUuid={serviceUuid} />
+      <SalonClient
+        slug={slug}
+        initialSalon={salon}
+        initialServiceUuid={serviceUuid}
+        initialProfessionalUuid={initialProfessionalUuid || null}
+      />
     </PageShell>
   );
 }

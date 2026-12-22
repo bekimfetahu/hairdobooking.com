@@ -91,12 +91,14 @@ function InnerSalonClient({
   slug,
   initialSalon,
   initialServiceUuid = null,
+  initialProfessionalUuid = null,
   previewToken = null,
   rescheduleContext = null,
 }) {
   const dispatch = useDispatch();
   const router = useRouter();
   const searchParams = useSearchParams();
+  const appliedInitialSelectionRef = useRef(null);
   
   // Get preview token from Redux store
   const reduxPreviewToken = useSelector((state) => state.preview.previewToken);
@@ -178,18 +180,25 @@ function InnerSalonClient({
   useEffect(() => {
     if (!slug || !initialServiceUuid || rescheduleContext) return;
 
-    const shouldApplyService = selectedServiceUuid !== initialServiceUuid;
-    if (!shouldApplyService) return;
+    const selectionKey = `${slug}:${initialServiceUuid}:${initialProfessionalUuid || ""}`;
+    if (appliedInitialSelectionRef.current === selectionKey) return;
+    appliedInitialSelectionRef.current = selectionKey;
 
     dispatch(setService({ slug, uuid: initialServiceUuid }));
-    dispatch(setProfessional({ slug, uuid: null }));
+    dispatch(setProfessional({ slug, uuid: initialProfessionalUuid }));
     dispatch(setTime({ slug, time: null }));
     dispatch(setComments({ slug, comments: "" }));
     dispatch(setServiceOpen({ slug, open: false }));
     dispatch(setProfessionalOpen({ slug, open: false }));
     dispatch(setTimeOpen({ slug, open: false }));
     dispatch(setCommentsOpen({ slug, open: false }));
-  }, [slug, initialServiceUuid, selectedServiceUuid, rescheduleContext, dispatch]);
+  }, [
+    slug,
+    initialServiceUuid,
+    initialProfessionalUuid,
+    rescheduleContext,
+    dispatch,
+  ]);
 
   useEffect(() => {
     if (!rescheduleContext || !slug) return;
@@ -207,6 +216,11 @@ function InnerSalonClient({
   // Restore booking state from localStorage if it exists (for auth redirect recovery)
   useEffect(() => {
     if (!slug || rescheduleContext) return;
+
+    if (initialServiceUuid || initialProfessionalUuid) {
+      setRestorationComplete(true);
+      return;
+    }
 
     try {
       const savedBookingState = localStorage.getItem(`booking_${slug}`);
@@ -265,7 +279,7 @@ function InnerSalonClient({
       console.error('Failed to restore booking state from localStorage:', err);
       setRestorationComplete(true);
     }
-  }, [slug, dispatch, rescheduleContext]);
+  }, [slug, dispatch, rescheduleContext, initialServiceUuid, initialProfessionalUuid]);
 
   // Separate voucher persistence - save selected voucher to localStorage whenever it changes
   useEffect(() => {
@@ -646,7 +660,7 @@ function InnerSalonClient({
           const profs = Array.isArray(data.professionals) ? data.professionals : [];
           setProfessionals(profs);
           // Open professionals selection once fetch completes and there are professionals
-          if (profs.length > 0 && !rescheduleContext) {
+          if (profs.length > 0 && !rescheduleContext && !initialProfessionalUuid) {
             dispatch(setProfessionalOpen({ slug, open: true }));
           }
         }
@@ -667,7 +681,16 @@ function InnerSalonClient({
     return () => {
       cancelled = true;
     };
-  }, [slug, selectedDate, selectedServiceUuid, serviceAvailableDates, serviceAvailabilityMap, rescheduleContext, dispatch]);
+  }, [
+    slug,
+    selectedDate,
+    selectedServiceUuid,
+    serviceAvailableDates,
+    serviceAvailabilityMap,
+    rescheduleContext,
+    initialProfessionalUuid,
+    dispatch,
+  ]);
 
   useEffect(() => {
     if (!slug || !selectedDate || !selectedServiceUuid || !selectedProfessionalUuid) {
@@ -1588,14 +1611,14 @@ function InnerSalonClient({
                   value={selectedDate}
                   onChange={(val) => ensureCanModify(() => {
                     dispatch(setDate({ slug, date: val }));
-                    if (!rescheduleContext) {
+                    if (!rescheduleContext && !initialProfessionalUuid) {
                       dispatch(setProfessional({ slug, uuid: null }));
                     }
                     dispatch(setTime({ slug, time: null }));
                     dispatch(setComments({ slug, comments: "" }));
                     dispatch(setTimeOpen({ slug, open: false }));
                     dispatch(setCommentsOpen({ slug, open: false }));
-                    if (!rescheduleContext) {
+                    if (!rescheduleContext && !initialProfessionalUuid) {
                       dispatch(setProfessionalOpen({ slug, open: true }));
                     }
                   })}

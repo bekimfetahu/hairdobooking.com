@@ -120,7 +120,7 @@ export default function SalonDatePicker({ value, onChange, unavailableDates = []
                 return (
                   <button key={iso} type="button" onClick={() => handleSelect(date)} disabled={disabled} className="flex flex-1 flex-col items-center justify-center rounded-md p-0.5 text-center min-w-0">
                     <div className={`text-[9px] font-medium truncate ${disabled ? "text-neutral-300" : "text-neutral-600"}`}>{weekdayLabels[(date.day() + 6) % 7]}</div>
-                    <div className={`mt-0.5 flex h-8 w-8 items-center justify-center rounded-full text-xs font-semibold transition-all flex-shrink-0 ${isSelected ? "bg-blue-500 text-white shadow-md" : disabled ? "border-transparent text-neutral-300 bg-neutral-50 cursor-not-allowed" : isToday ? "border-2 border-blue-400 bg-white text-neutral-900 hover:bg-blue-50 hover:border-blue-500" : "border-transparent bg-white text-neutral-800 hover:bg-blue-100 hover:border-blue-300 hover:border-2"}`}>{date.date()}</div>
+                    <div className={`mt-0.5 flex h-8 w-8 items-center justify-center rounded-full text-xs font-semibold transition-all flex-shrink-0 ${disabled ? `text-neutral-300 bg-neutral-50 cursor-not-allowed ${isToday ? "border-2 border-neutral-300" : "border-transparent"}` : isSelected ? "bg-blue-500 text-white shadow-md" : isToday ? "border-2 border-blue-400 bg-white text-neutral-900 hover:bg-blue-50 hover:border-blue-500" : "border-transparent bg-white text-neutral-800 hover:bg-blue-100 hover:border-blue-300 hover:border-2"}`}>{date.date()}</div>
                   </button>
                 );
               })}
