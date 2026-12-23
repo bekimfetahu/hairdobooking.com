@@ -87,6 +87,21 @@ function groupTimeSlots(slots) {
   return grouped;
 }
 
+function formatBookingDateTime(date, timeLabel) {
+  if (!date) return '';
+
+  const dateValue = dayjs(date);
+  if (!dateValue.isValid()) return String(date);
+
+  const label = String(timeLabel || '').trim();
+  const timeMatch = label.match(/(\d{1,2}:\d{2})/);
+  const time = timeMatch ? timeMatch[1] : '';
+
+  return time
+    ? dateValue.format('ddd, D MMM YYYY') + ' ' + time
+    : dateValue.format('ddd, D MMM YYYY');
+}
+
 function InnerSalonClient({
   slug,
   initialSalon,
@@ -624,6 +639,40 @@ function InnerSalonClient({
     if (currentProfessionalPrice === null || Number.isNaN(currentProfessionalPrice)) return null;
     return Math.max(currentProfessionalPrice - voucherDiscountAmount, 0);
   }, [currentProfessionalPrice, voucherDiscountAmount]);
+
+  const bookingPayment = useMemo(() => {
+    const servicePrice = finalProfessionalPrice ?? currentProfessionalPrice ?? minProfessionalPrice ?? 0;
+    const policy = salon?.venue?.marketplace_payment_policy
+      || ({ 1: 'full', 2: 'percentage', 3: 'fixed' }[Number(salon?.venue?.marketplace_option)] ?? 'full');
+    const percentage = Number(salon?.venue?.marketplace_deposit_percentage);
+    const fixedDeposit = Number(salon?.venue?.marketplace_fixed_deposit_amount);
+
+    if (policy === 'percentage' && Number.isFinite(percentage) && percentage > 0) {
+      const onlineAmount = Math.min(servicePrice, Math.round(servicePrice * 100 * percentage / 100) / 100);
+      return {
+        policy,
+        percentage,
+        onlineAmount,
+        remainingAmount: Math.max(0, servicePrice - onlineAmount),
+      };
+    }
+
+    if (policy === 'fixed' && Number.isFinite(fixedDeposit) && fixedDeposit > 0) {
+      const onlineAmount = Math.min(servicePrice, fixedDeposit);
+      return {
+        policy,
+        fixedDeposit,
+        onlineAmount,
+        remainingAmount: Math.max(0, servicePrice - onlineAmount),
+      };
+    }
+
+    return {
+      policy: 'full',
+      onlineAmount: servicePrice,
+      remainingAmount: 0,
+    };
+  }, [currentProfessionalPrice, finalProfessionalPrice, minProfessionalPrice, salon]);
 
   const groupedTimeSlots = useMemo(() => groupTimeSlots(timeSlots), [timeSlots]);
 
@@ -1896,7 +1945,7 @@ function InnerSalonClient({
                         <div className="min-w-0 flex-1">
                           <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-neutral-600">Date & Time</p>
                           <p className="mt-1 text-sm font-semibold text-neutral-950">
-                            {dayjs(selectedDate).format("dddd, D MMMM")} at {selectedTimeSlot?.label || selectedTime}
+                            {formatBookingDateTime(selectedDate, selectedTimeSlot?.label || selectedTime)}
                           </p>
                         </div>
                       </div>
@@ -1911,7 +1960,7 @@ function InnerSalonClient({
                         <div className="min-w-0 flex-1">
                           <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-neutral-600">Date</p>
                           <p className="mt-1 text-sm font-semibold text-neutral-950">
-                            {dayjs(selectedDate).format("dddd, D MMMM YYYY")}
+                            {dayjs(selectedDate).format("ddd, D MMM YYYY")}
                           </p>
                         </div>
                       </div>
@@ -1944,47 +1993,50 @@ function InnerSalonClient({
                           <Banknote size={18} strokeWidth={1.5} />
                         </div>
                         <div className="min-w-0 flex-1">
-                          {selectedVoucher ? (
-                            <div className="space-y-2">
-                              <div className="flex items-center justify-between gap-3">
-                                <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-neutral-600">
-                                  Price{rescheduleContext ? " (Paid)" : ""}
-                                </p>
-                                <p className="text-sm font-bold text-neutral-500 line-through">
-                                  {selectedService.currency?.symbol && `${selectedService.currency.symbol}`}
-                                  {(currentProfessionalPrice ?? minProfessionalPrice).toFixed(2)}
-                                </p>
-                              </div>
+                          {(() => {
+                            const servicePrice = finalProfessionalPrice ?? currentProfessionalPrice ?? minProfessionalPrice ?? 0;
+                            const symbol = selectedService.currency?.symbol || '£';
+                            return (
+                              <div className="space-y-1.5 text-right text-sm">
+                                <div className="flex items-center justify-between gap-3">
+                                  <span className={bookingPayment.policy === 'full'
+                                    ? 'text-[11px] font-semibold uppercase tracking-[0.18em] text-neutral-950'
+                                    : 'text-[11px] font-semibold uppercase tracking-[0.18em] text-neutral-600'}>
+                                    Service Price
+                                  </span>
+                                  <span className={bookingPayment.policy === 'full' ? 'font-bold text-neutral-950' : 'text-neutral-950'}>{symbol}{servicePrice.toFixed(2)}</span>
+                                </div>
 
-                              <div className="flex items-center justify-between gap-3">
-                                <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-emerald-700">Discount</p>
-                                <p className="text-xs text-emerald-700 font-medium">
-                                  -{selectedService.currency?.symbol}
-                                  {voucherDiscountAmount.toFixed(2)}
-                                </p>
-                              </div>
+                                {bookingPayment.policy === 'percentage' && (
+                                  <div className="flex items-center justify-between gap-3">
+                                    <span className="text-neutral-600">Percentage deposit</span>
+                                    <span className="text-neutral-950">{bookingPayment.percentage}%</span>
+                                  </div>
+                                )}
 
-                              <div className="flex items-center justify-between gap-3 border-t border-neutral-200 pt-2">
-                                <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-neutral-700">
-                                  Total{rescheduleContext ? " (Paid)" : ""}
-                                </p>
-                                <p className="text-sm font-bold text-emerald-700">
-                                  {selectedService.currency?.symbol}
-                                  {finalProfessionalPrice !== null ? finalProfessionalPrice.toFixed(2) : "0.00"}
-                                </p>
+                                {bookingPayment.policy === 'fixed' && (
+                                  <div className="flex items-center justify-between gap-3">
+                                    <span className="text-neutral-600">Fixed deposit</span>
+                                    <span className="text-neutral-950">{symbol}{bookingPayment.fixedDeposit.toFixed(2)}</span>
+                                  </div>
+                                )}
+
+                                {bookingPayment.policy !== 'full' && (
+                                  <div className="flex items-center justify-between gap-3">
+                                    <span className="font-bold text-neutral-950">To pay now</span>
+                                    <strong className="font-bold text-neutral-950">{symbol}{bookingPayment.onlineAmount.toFixed(2)}</strong>
+                                  </div>
+                                )}
+
+                                {bookingPayment.remainingAmount > 0 && (
+                                  <div className="flex items-center justify-between gap-3">
+                                    <span className="text-neutral-600">To pay at venue</span>
+                                    <span className="text-neutral-950">{symbol}{bookingPayment.remainingAmount.toFixed(2)}</span>
+                                  </div>
+                                )}
                               </div>
-                            </div>
-                          ) : (
-                            <div className="flex items-center justify-between gap-3">
-                              <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-neutral-600">
-                                Price{rescheduleContext ? " (Paid)" : ""}
-                              </p>
-                              <p className="text-sm font-bold text-neutral-950">
-                                {selectedService.currency?.symbol && `${selectedService.currency.symbol}`}
-                                {(currentProfessionalPrice ?? minProfessionalPrice).toFixed(2)}
-                              </p>
-                            </div>
-                          )}
+                            );
+                          })()}
                         </div>
                       </div>
                     )}
@@ -2113,7 +2165,11 @@ function InnerSalonClient({
                           disabled={bookingSubmitting || !!bookingSuccess}
                           className="mt-3 inline-flex w-full items-center justify-center rounded-full bg-black px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-neutral-800 disabled:cursor-not-allowed disabled:opacity-60"
                         >
-                          {bookingSubmitting ? "Booking..." : bookingSuccess ? "Appointment Booked ✓" : "Book now"}
+                          {bookingSubmitting
+                            ? "Booking..."
+                            : bookingSuccess
+                              ? "Appointment Booked ✓"
+                              : `Book now ${(selectedService?.currency?.symbol || '£')}${(bookingPayment?.onlineAmount ?? 0).toFixed(2)}`}
                         </button>
                       </div>
                     )}
@@ -2144,7 +2200,7 @@ function InnerSalonClient({
           <div className="bg-white rounded-lg shadow-2xl max-w-md w-full max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between p-6 border-b border-gray-200">
               <h2 className="text-xl font-bold">
-                {booking.pendingPaymentIntent.payment_optional ? 'Payment (Optional)' : 'Complete Payment'}
+                Complete Payment
               </h2>
               <button
                 onClick={handlePaymentCancel}
@@ -2154,11 +2210,9 @@ function InnerSalonClient({
               </button>
             </div>
             <div className="p-6">
-              {booking.pendingPaymentIntent.payment_optional && (
-                <div className="mb-4 bg-blue-50 border border-blue-200 rounded-lg p-3">
-                  <p className="text-sm text-blue-900">
-                    <span className="font-semibold">Payment is optional.</span> You can pay now or at the salon when you arrive.
-                  </p>
+              {booking.pendingPaymentIntent.payment_breakdown?.remaining_amount_cents > 0 && (
+                <div className="mb-4 rounded-lg border border-blue-200 bg-blue-50 p-3 text-sm text-blue-900">
+                  The deposit confirms your appointment. The remaining balance is payable directly at the venue.
                 </div>
               )}
               <StripePaymentContainer
@@ -2170,11 +2224,11 @@ function InnerSalonClient({
                 clientEmail={localStorage.getItem('user_email') || ''}
                 clientSecret={booking.pendingPaymentIntent.client_secret}
                 paymentIntentId={booking.pendingPaymentIntent.payment_intent_id}
-                paymentOptional={booking.pendingPaymentIntent.payment_optional}
+                paymentOptional={false}
                 stripeAccountId={booking.pendingPaymentIntent.stripe_account_id}
                 onPaymentSuccess={handlePaymentSuccess}
                 onPaymentError={handlePaymentError}
-                onSkipPayment={booking.pendingPaymentIntent.payment_optional ? handleSkipPayment : null}
+                onSkipPayment={null}
                 onClose={handlePaymentCancel}
               />
             </div>

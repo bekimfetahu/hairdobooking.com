@@ -114,6 +114,7 @@ export default function ScopeAppointmentsClient({ scope = 'upcoming' }) {
     const paymentStatus = String(appt?.payment?.status || '').toLowerCase();
     const isPaid = ['paid', 'succeeded', 'completed', 'confirmed'].includes(paymentStatus);
     const paymentAmount = formatPayment(appt?.payment?.amount, appt?.payment?.currency);
+    const remainingVenueAmount = Number(appt?.payment_breakdown?.remaining_amount_cents || 0);
     const address = appt?.venue?.line_address || '';
 
     const apptDate = dateObj || null;
@@ -239,6 +240,11 @@ export default function ScopeAppointmentsClient({ scope = 'upcoming' }) {
                 <div className="min-w-0 text-sm">
                   <strong className="text-emerald-700">Paid</strong>
                   {paymentAmount && <span className="ml-1 text-neutral-600">— {paymentAmount}</span>}
+                  {remainingVenueAmount > 0 && (
+                    <span className="ml-1 block text-amber-700">
+                      {formatPayment(remainingVenueAmount, appt?.payment_breakdown?.payment_currency || appt?.payment?.currency)} remaining at venue
+                    </span>
+                  )}
                 </div>
               </div>
             )}

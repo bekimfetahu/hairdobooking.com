@@ -6,6 +6,45 @@ import dayjs from 'dayjs';
 import { MapPin, Calendar, User, Sparkles, Banknote } from 'lucide-react';
 import StripePaymentContainer from '../booking/StripePaymentContainer';
 
+function formatMoney(amount, currency) {
+  const numeric = Number(amount);
+  if (!Number.isFinite(numeric)) return '';
+
+  try {
+    return new Intl.NumberFormat(undefined, {
+      style: 'currency',
+      currency: (currency || 'GBP').toUpperCase(),
+    }).format(numeric);
+  } catch {
+    return `${currency || 'GBP'} ${numeric.toFixed(2)}`;
+  }
+}
+
+function minorUnitFactor(currency) {
+  const code = String(currency || 'GBP').toUpperCase();
+  if (['BIF', 'CLP', 'DJF', 'GNF', 'JPY', 'KMF', 'KRW', 'MGA', 'PYG', 'RWF', 'UGX', 'VND', 'VUV', 'XAF', 'XOF', 'XPF'].includes(code)) return 1;
+  if (['BHD', 'IQD', 'JOD', 'KWD', 'OMR', 'TND'].includes(code)) return 1000;
+  return 100;
+}
+
+function formatAppointmentDateTime(fromTime) {
+  if (!fromTime) return '';
+
+  const raw = String(fromTime).trim();
+  const match = raw.match(/^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})(?::\d{2})?/);
+  if (!match) {
+    const start = dayjs(raw);
+    return start.isValid() ? start.format('ddd, D MMM YYYY HH:mm') : raw;
+  }
+
+  const [, year, month, day, hours, minutes] = match;
+  const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const date = new Date(Number(year), Number(month) - 1, Number(day));
+  const weekdayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
+  return `${weekdayNames[date.getDay()]}, ${Number(day)} ${monthNames[Number(month) - 1]} ${year} ${hours}:${minutes}`;
+}
+
 export default function CheckoutPage({ appointmentUuid: propAppointmentUuid }) {
   const params = useParams();
   const appointmentUuid = propAppointmentUuid || params?.appointmentUuid;
@@ -43,15 +82,16 @@ export default function CheckoutPage({ appointmentUuid: propAppointmentUuid }) {
             payment_required: pi.payment_required ?? pi.payment_intent?.payment_required ?? false,
             payment_optional: pi.payment_optional ?? pi.payment_intent?.payment_optional ?? false,
             stripe_status: pi.stripe_status ?? pi.payment_intent?.stripe_status ?? null,
+            payment_breakdown: pi.payment_breakdown || pi.payment_intent?.payment_breakdown || appt?.payment_breakdown || null,
+            amount_cents: pi.amount_cents ?? pi.payment_intent?.amount_cents ?? null,
           };
 
-          // Convert cents -> major units if amount looks like cents
-          if (typeof normalized.amount === 'number') {
-            if (normalized.amount > 1000) {
-              normalized.amount = (normalized.amount / 100).toFixed(2);
-            } else {
-              normalized.amount = Number(normalized.amount).toFixed(2);
-            }
+          if (normalized.amount_cents != null) {
+            normalized.amount = (Number(normalized.amount_cents) / minorUnitFactor(normalized.currency)).toFixed(2);
+          } else if (typeof normalized.amount === 'number') {
+            normalized.amount = Number(normalized.amount > 1000
+              ? normalized.amount / 100
+              : normalized.amount).toFixed(2);
           }
         }
 
@@ -74,8 +114,25 @@ export default function CheckoutPage({ appointmentUuid: propAppointmentUuid }) {
   const venueAddress = appointment.venue?.address?.formatted || '';
   const serviceName = appointment.service?.display_name || appointment.service?.name || '';
   const employeeName = appointment.employee?.full_name || appointment.employee?.user?.full_name || '';
-  const fromTime = appointment.from_time ? dayjs(appointment.from_time).format('dddd, D MMMM') : '';
-  const timeRange = appointment.from_time ? (appointment.to_time ? `${dayjs(appointment.from_time).format('HH:mm')} → ${dayjs(appointment.to_time).format('HH:mm')}` : dayjs(appointment.from_time).format('HH:mm')) : '';
+  const appointmentDateTime = formatAppointmentDateTime(appointment.from_time);
+  const breakdown = paymentIntent?.payment_breakdown || appointment.payment_breakdown;
+  const currency = paymentIntent?.currency || breakdown?.payment_currency || 'GBP';
+  const policy = breakdown?.payment_policy || 'full';
+  const depositPercentage = breakdown?.deposit_percentage != null
+    ? Number(breakdown.deposit_percentage)
+    : null;
+  const fixedDeposit = breakdown?.fixed_deposit_amount != null
+    ? Number(breakdown.fixed_deposit_amount)
+    : null;
+  const serviceTotal = breakdown?.service_total_cents != null
+    ? Number(breakdown.service_total_cents) / minorUnitFactor(currency)
+    : Number(paymentIntent?.amount || 0);
+  const onlineAmount = breakdown?.online_payment_amount_cents != null
+    ? Number(breakdown.online_payment_amount_cents) / minorUnitFactor(currency)
+    : Number(paymentIntent?.amount || 0);
+  const remainingAmount = breakdown?.remaining_amount_cents != null
+    ? Number(breakdown.remaining_amount_cents) / minorUnitFactor(currency)
+    : Math.max(0, serviceTotal - onlineAmount);
 
   // Determine whether the appointment has already been paid.
   // Accept common paid status labels returned by backend/Stripe.
@@ -121,7 +178,7 @@ export default function CheckoutPage({ appointmentUuid: propAppointmentUuid }) {
             </div>
             <div className="min-w-0 flex-1">
               <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-neutral-600">Date & Time</p>
-              <p className="mt-1 text-sm font-semibold text-neutral-950">{fromTime} {timeRange ? `at ${timeRange}` : ''}</p>
+              <p className="mt-1 text-sm font-semibold text-neutral-950">{appointmentDateTime || '—'}</p>
             </div>
           </div>
 
@@ -140,8 +197,72 @@ export default function CheckoutPage({ appointmentUuid: propAppointmentUuid }) {
               <Banknote size={18} strokeWidth={1.5} />
             </div>
             <div className="min-w-0 flex-1">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-neutral-600">Total</p>
-              <p className="mt-1 text-sm font-bold text-emerald-700">{paymentIntent?.currency ? `${paymentIntent.currency} ` : '£'}{paymentIntent?.amount ?? '0.00'}</p>
+              <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-neutral-600">Payment</p>
+              <div className="mt-2 flex items-end justify-between rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-3">
+                <div>
+                  <p className="text-sm font-semibold text-emerald-900">To pay now</p>
+                  <p className="mt-0.5 text-xs text-emerald-700">
+                    {remainingAmount > 0
+                      ? 'Deposit due online. Remaining balance at venue.'
+                      : 'Full service price due online.'}
+                  </p>
+                </div>
+                <strong className="text-xl text-emerald-700">{formatMoney(onlineAmount, currency)}</strong>
+              </div>
+              <div className="mt-2 overflow-hidden rounded-lg border border-neutral-200 bg-neutral-50">
+                <div className="flex items-center justify-between px-3 py-2.5">
+                  <div>
+                    <p className="text-xs text-neutral-500">Service price</p>
+                    {policy === 'percentage' && depositPercentage != null && (
+                      <p className="text-xs text-neutral-500">Deposit: {depositPercentage}% of service price</p>
+                    )}
+                    {policy === 'fixed' && (
+                      <p className="text-xs text-neutral-500">
+                        Deposit: {fixedDeposit != null ? formatMoney(fixedDeposit, currency) : 'Fixed amount'}
+                        {fixedDeposit != null && serviceTotal < fixedDeposit ? ' (limited to service price)' : ''}
+                      </p>
+                    )}
+                    {policy === 'full' && (
+                      <p className="text-xs text-neutral-500">Full service price</p>
+                    )}
+                  </div>
+                  <strong className="text-sm text-neutral-950">{formatMoney(serviceTotal, currency)}</strong>
+                </div>
+
+                <div className="border-t border-neutral-200 bg-emerald-50 px-3 py-3">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <p className="text-sm font-semibold text-emerald-900">To pay now</p>
+                      {policy === 'percentage' && depositPercentage != null && (
+                        <p className="mt-0.5 text-xs text-emerald-700">
+                          {depositPercentage}% × {formatMoney(serviceTotal, currency)}
+                        </p>
+                      )}
+                      {policy === 'fixed' && (
+                        <p className="mt-0.5 text-xs text-emerald-700">Fixed deposit</p>
+                      )}
+                      {policy === 'full' && (
+                        <p className="mt-0.5 text-xs text-emerald-700">Full payment</p>
+                      )}
+                    </div>
+                    <strong className="text-lg text-emerald-700">{formatMoney(onlineAmount, currency)}</strong>
+                  </div>
+                </div>
+
+                {remainingAmount > 0 ? (
+                  <div className="flex items-center justify-between border-t border-neutral-200 px-3 py-2.5">
+                    <div>
+                      <p className="text-sm font-medium text-neutral-700">To pay at the venue</p>
+                      <p className="mt-0.5 text-xs text-neutral-500">Paid after your appointment</p>
+                    </div>
+                    <strong className="text-sm text-neutral-900">{formatMoney(remainingAmount, currency)}</strong>
+                  </div>
+                ) : (
+                  <div className="border-t border-neutral-200 px-3 py-2.5 text-xs text-neutral-600">
+                    No amount remains to pay at the venue.
+                  </div>
+                )}
+              </div>
             </div>
           </div>
         </div>
@@ -152,7 +273,12 @@ export default function CheckoutPage({ appointmentUuid: propAppointmentUuid }) {
             <div className="space-y-3">
               {!isPaid ? (
                 <>
-                  <p className="text-sm text-neutral-700">To complete your booking, pay now to confirm your appointment. Payments are processed securely through Stripe.</p>
+                  <p className="text-sm text-neutral-700">
+                    Pay {formatMoney(onlineAmount, currency)} now to confirm your appointment.
+                    {remainingAmount > 0
+                      ? ` The remaining ${formatMoney(remainingAmount, currency)} must be paid directly at the venue when you attend.`
+                      : ' This covers the full service price.'}
+                  </p>
 
                   {/* Show Pay now when payment is required/optional, when a client_secret is present,
                       or when a payment intent ID / pending stripe status exists (server returned intent id only) */}
@@ -162,16 +288,8 @@ export default function CheckoutPage({ appointmentUuid: propAppointmentUuid }) {
                         className="w-full inline-flex items-center justify-center rounded-full bg-black px-4 py-3 text-sm font-semibold text-white hover:bg-neutral-800"
                         onClick={() => { if (!isPaid) setShowPaymentModal(true); }}
                       >
-                        Pay now
+                        Pay {formatMoney(onlineAmount, currency)} & Confirm Booking
                       </button>
-                      {paymentIntent.payment_optional && (
-                        <button
-                          className="w-full mt-2 bg-gray-100 hover:bg-gray-200 text-gray-800 font-semibold py-3 px-4 rounded-lg border border-gray-300"
-                          onClick={() => window.location.href = `/checkout/${appointment.uuid}/success`}
-                        >
-                          Pay at Salon
-                        </button>
-                      )}
                     </div>
                   ) : null}
                 </>
@@ -179,9 +297,8 @@ export default function CheckoutPage({ appointmentUuid: propAppointmentUuid }) {
                 <div className="rounded-md border border-emerald-100 bg-emerald-50 p-4">
                   <p className="text-sm font-semibold text-emerald-800">Payment received</p>
                   <p className="mt-1 text-sm text-emerald-700">Thank you — we’ve received your payment and your appointment is confirmed. A receipt has been sent to <span className="font-medium text-emerald-900">{appointment.client?.email || 'your email'}</span>.</p>
-                  {paymentIntent?.amount && (
-                    <p className="mt-2 text-xs text-emerald-700">Amount paid: {paymentIntent.currency ? `${paymentIntent.currency} ` : ''}{paymentIntent.amount}</p>
-                  )}
+                  <p className="mt-2 text-xs text-emerald-700">Paid online: {formatMoney(onlineAmount, currency)}</p>
+                  {remainingAmount > 0 && <p className="mt-1 text-xs text-emerald-700">Remaining at venue: {formatMoney(remainingAmount, currency)}</p>}
                 </div>
               )}
             </div>
@@ -192,16 +309,10 @@ export default function CheckoutPage({ appointmentUuid: propAppointmentUuid }) {
             <div className="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4">
               <div className="bg-white rounded-lg shadow-2xl max-w-md w-full max-h-[90vh] overflow-y-auto">
                 <div className="flex items-center justify-between p-6 border-b border-gray-200">
-                  <h2 className="text-xl font-bold">{paymentIntent.payment_optional ? 'Payment (Optional)' : 'Complete Payment'}</h2>
+                  <h2 className="text-xl font-bold">Complete Payment</h2>
                   <button onClick={() => setShowPaymentModal(false)} className="text-gray-500 hover:text-gray-700 text-2xl leading-none">×</button>
                 </div>
                 <div className="p-6">
-                  {paymentIntent.payment_optional && (
-                    <div className="mb-4 bg-blue-50 border border-blue-200 rounded-lg p-3">
-                      <p className="text-sm text-blue-900"><span className="font-semibold">Payment is optional.</span> You can pay now to confirm, or choose to pay at the salon when you arrive.</p>
-                    </div>
-                  )}
-
                   <StripePaymentContainer
                     appointmentId={appointment.uuid}
                     amount={paymentIntent.amount}
@@ -211,11 +322,11 @@ export default function CheckoutPage({ appointmentUuid: propAppointmentUuid }) {
                     clientEmail={appointment.client?.email || ''}
                     clientSecret={paymentIntent.client_secret}
                     paymentIntentId={paymentIntent.payment_intent_id}
-                    paymentOptional={paymentIntent.payment_optional}
+                    paymentOptional={false}
                     stripeAccountId={paymentIntent.stripe_account_id}
                     onPaymentSuccess={() => window.location.href = `/checkout/${appointment.uuid}/success`}
                     onPaymentError={() => {}}
-                    onSkipPayment={paymentIntent.payment_optional ? () => { setShowPaymentModal(false); window.location.href = `/checkout/${appointment.uuid}/success`; } : null}
+                    onSkipPayment={null}
                     onClose={() => setShowPaymentModal(false)}
                   />
                 </div>
