@@ -27,6 +27,8 @@ function VenueSearchResultsList({
   toggleGroup = () => {},
   handleServiceClick = () => {},
   loadMoreRef = null,
+  onVenueHover = () => {},
+  onVenueLeave = () => {},
 }) {
   // Get matched services for filtering
   const getMatchedServices = (venue, serviceName) => {
@@ -84,6 +86,8 @@ function VenueSearchResultsList({
             expandedGroups={expandedGroups}
             toggleGroup={toggleGroup}
             handleServiceClick={handleServiceClick}
+            onVenueHover={onVenueHover}
+            onVenueLeave={onVenueLeave}
           />
         ))}
       </div>
@@ -105,6 +109,8 @@ function VenueSearchResultsList({
             expandedGroups={expandedGroups}
             toggleGroup={toggleGroup}
             handleServiceClick={handleServiceClick}
+            onVenueHover={onVenueHover}
+            onVenueLeave={onVenueLeave}
           />
         ))}
       </div>

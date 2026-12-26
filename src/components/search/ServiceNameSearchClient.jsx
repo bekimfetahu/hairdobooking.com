@@ -35,7 +35,7 @@ function calcDistance(lat1, lon1, lat2, lon2) {
  * VenueMap Component - Displays all venues on a Google Map
  * Simplified version based on PreferredSalonSearch pattern
  */
-function VenueMap({ venues, selectedLocation, serviceName, searchDistance, router, mapsReady }) {
+function VenueMap({ venues, selectedLocation, serviceName, searchDistance, router, mapsReady, hoveredVenueUuid = null }) {
   const mapRef = React.useRef(null);
   const mapInstanceRef = React.useRef(null);
   const markersRef = React.useRef([]);
@@ -155,7 +155,7 @@ function VenueMap({ venues, selectedLocation, serviceName, searchDistance, route
           markersRef.current.push({
             marker,
             infoWindow,
-            uuid: venue.venue?.uuid,
+            uuid: venue.venue?.uuid || venue.uuid,
           });
 
           bounds.extend(position);
@@ -225,6 +225,28 @@ function VenueMap({ venues, selectedLocation, serviceName, searchDistance, route
       markersRef.current.forEach(({ marker }) => marker?.setMap(null));
     };
   }, [venues, selectedLocation, mapsReady]);
+
+  React.useEffect(() => {
+    if (typeof window === "undefined") return;
+
+    markersRef.current.forEach(({ marker, uuid }) => {
+      if (!marker) return;
+
+      if (hoveredVenueUuid && uuid === hoveredVenueUuid) {
+        marker.setZIndex(1000);
+        if (window.google?.maps?.Animation) {
+          marker.setAnimation(window.google.maps.Animation.BOUNCE);
+        }
+      } else {
+        marker.setZIndex(0);
+        marker.setAnimation(null);
+      }
+    });
+
+    return () => {
+      markersRef.current.forEach(({ marker }) => marker?.setAnimation(null));
+    };
+  }, [hoveredVenueUuid, venues]);
 
   const handleZoomIn = () => {
     if (mapInstanceRef.current) {
@@ -328,6 +350,7 @@ export default function ServiceNameSearchClient({
 
   // Map visibility toggle
   const [showMap, setShowMap] = React.useState(false);
+  const [hoveredVenueUuid, setHoveredVenueUuid] = React.useState(null);
 
 
   // Service search input state
@@ -1592,6 +1615,12 @@ export default function ServiceNameSearchClient({
                 toggleGroup={toggleGroup}
                 handleServiceClick={handleServiceClick}
                 loadMoreRef={loadMoreRef}
+                onVenueHover={(uuid) => {
+                  if (showMap) setHoveredVenueUuid(uuid || null);
+                }}
+                onVenueLeave={(uuid) => {
+                  setHoveredVenueUuid((currentUuid) => currentUuid === uuid ? null : currentUuid);
+                }}
               />
             </div>
           </div>
@@ -1606,6 +1635,7 @@ export default function ServiceNameSearchClient({
                   serviceName={activeServiceName}
                   router={router}
                   mapsReady={mapsReady}
+                  hoveredVenueUuid={hoveredVenueUuid}
                 />
               ) : (mapsReady || (typeof window !== 'undefined' && window?.google?.maps)) ? (
                 <div className="w-full h-full flex items-center justify-center text-gray-500">
@@ -1642,6 +1672,7 @@ export default function ServiceNameSearchClient({
                 serviceName={activeServiceName}
                 router={router}
                 mapsReady={mapsReady}
+                hoveredVenueUuid={hoveredVenueUuid}
               />
             ) : null}
           </div>

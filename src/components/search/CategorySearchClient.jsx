@@ -43,7 +43,7 @@ const ICON_MAP = {
 /**
  * VenueMap Component - Displays all venues on a Google Map
  */
-function VenueMap({ venues, selectedLocation, router, mapsReady }) {
+function VenueMap({ venues, selectedLocation, router, mapsReady, hoveredVenueUuid = null }) {
   const mapRef = React.useRef(null);
   const mapInstanceRef = React.useRef(null);
   const markersRef = React.useRef([]);
@@ -168,7 +168,7 @@ function VenueMap({ venues, selectedLocation, router, mapsReady }) {
         markersRef.current.push({
           marker,
           infoWindow,
-          uuid: venue.venue?.uuid,
+          uuid: venue.venue?.uuid || venue.uuid,
         });
 
         bounds.extend(position);
@@ -205,6 +205,28 @@ function VenueMap({ venues, selectedLocation, router, mapsReady }) {
       console.error('[VenueMap] Error:', err);
     }
     }, [venues, selectedLocation, router, mapsReady]);
+
+  React.useEffect(() => {
+    if (typeof window === "undefined") return;
+
+    markersRef.current.forEach(({ marker, uuid }) => {
+      if (!marker) return;
+
+      if (hoveredVenueUuid && uuid === hoveredVenueUuid) {
+        marker.setZIndex(1000);
+        if (window.google?.maps?.Animation) {
+          marker.setAnimation(window.google.maps.Animation.BOUNCE);
+        }
+      } else {
+        marker.setZIndex(0);
+        marker.setAnimation(null);
+      }
+    });
+
+    return () => {
+      markersRef.current.forEach(({ marker }) => marker?.setAnimation(null));
+    };
+  }, [hoveredVenueUuid, venues]);
 
   return <div ref={mapRef} style={{ width: '100%', height: '100%' }} />;
 }
@@ -281,6 +303,7 @@ export default function CategorySearchClient({
     // Map state
     const [showMap, setShowMap] = useState(false);
     const [showMobileMap, setShowMobileMap] = useState(false);
+    const [hoveredVenueUuid, setHoveredVenueUuid] = useState(null);
     
     const serviceSearchRef = React.useRef(null);
     const serviceDebounceRef = React.useRef(null);
@@ -1042,6 +1065,12 @@ export default function CategorySearchClient({
                                     expandedGroups={expandedGroups}
                                     toggleGroup={toggleGroup}
                                     showMap={showMap}
+                                    onVenueHover={(uuid) => {
+                                        if (showMap) setHoveredVenueUuid(uuid || null);
+                                    }}
+                                    onVenueLeave={(uuid) => {
+                                        if (hoveredVenueUuid === uuid) setHoveredVenueUuid(null);
+                                    }}
                                 />
                             ) : !loading ? (
                                 <div className="bg-white rounded-lg shadow-sm p-8 text-center">
@@ -1063,6 +1092,7 @@ export default function CategorySearchClient({
                                     selectedLocation={selectedLocation}
                                     router={router}
                                     mapsReady={mapsReady}
+                                    hoveredVenueUuid={hoveredVenueUuid}
                                 />
                             ) : (mapsReady || (typeof window !== 'undefined' && window?.google?.maps)) ? (
                                 <div className="w-full h-full flex items-center justify-center text-gray-500">
@@ -1092,6 +1122,7 @@ export default function CategorySearchClient({
                                     selectedLocation={selectedLocation}
                                     router={router}
                                     mapsReady={mapsReady}
+                                    hoveredVenueUuid={hoveredVenueUuid}
                                 />
                             ) : (
                                 <div className="w-full h-full flex items-center justify-center text-gray-500">

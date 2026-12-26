@@ -58,6 +58,8 @@ function VenueSearchResultCard({
   expandedGroups,
   toggleGroup,
   handleServiceClick,
+  onVenueHover,
+  onVenueLeave,
 }) {
   // Client-side only: calculate today's day name to prevent hydration mismatch
   const [todayDayName, setTodayDayName] = React.useState(null);
@@ -134,10 +136,14 @@ function VenueSearchResultCard({
     distanceMiles = computedDistanceMiles.toFixed(1);
   }
 
-  const venueUuid = venue.venue?.uuid || "";
+  const venueUuid = venue.venue?.uuid || venue.uuid || "";
   const venueSlug = venue.venue?.slug || "";
   return (
-    <div className="overflow-hidden rounded-sm border border-gray-200 bg-white shadow-sm">
+    <div
+      className="overflow-hidden rounded-sm border border-gray-200 bg-white shadow-sm"
+      onMouseEnter={() => onVenueHover?.(venueUuid)}
+      onMouseLeave={() => onVenueLeave?.(venueUuid)}
+    >
       <div className="relative w-full flex flex-col md:flex-row md:items-start gap-2 p-3 md:p-4 text-left">
         <div className="absolute inset-0 rounded-sm bg-gray-50 opacity-0 transition-opacity duration-150 peer-hover:opacity-100 pointer-events-none" />
         <div className="relative z-10 flex flex-col md:flex-row md:items-start gap-2 flex-1 min-w-0">
