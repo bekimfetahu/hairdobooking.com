@@ -652,6 +652,9 @@ function InnerSalonClient({
       return {
         policy,
         percentage,
+        originalServicePrice: currentProfessionalPrice ?? 0,
+        voucherDiscountAmount,
+        finalServicePrice: servicePrice,
         onlineAmount,
         remainingAmount: Math.max(0, servicePrice - onlineAmount),
       };
@@ -662,6 +665,9 @@ function InnerSalonClient({
       return {
         policy,
         fixedDeposit,
+        originalServicePrice: currentProfessionalPrice ?? 0,
+        voucherDiscountAmount,
+        finalServicePrice: servicePrice,
         onlineAmount,
         remainingAmount: Math.max(0, servicePrice - onlineAmount),
       };
@@ -669,6 +675,9 @@ function InnerSalonClient({
 
     return {
       policy: 'full',
+      originalServicePrice: currentProfessionalPrice ?? 0,
+      voucherDiscountAmount,
+      finalServicePrice: servicePrice,
       onlineAmount: servicePrice,
       remainingAmount: 0,
     };
@@ -1995,6 +2004,8 @@ function InnerSalonClient({
                         <div className="min-w-0 flex-1">
                           {(() => {
                             const servicePrice = finalProfessionalPrice ?? currentProfessionalPrice ?? minProfessionalPrice ?? 0;
+                            const originalServicePrice = bookingPayment.originalServicePrice ?? currentProfessionalPrice ?? servicePrice;
+                            const voucherDiscountAmount = bookingPayment.voucherDiscountAmount || 0;
                             const symbol = selectedService.currency?.symbol || '£';
                             return (
                               <div className="space-y-1.5 text-right text-sm">
@@ -2004,8 +2015,21 @@ function InnerSalonClient({
                                     : 'text-[11px] font-semibold uppercase tracking-[0.18em] text-neutral-600'}>
                                     Service Price
                                   </span>
-                                  <span className={bookingPayment.policy === 'full' ? 'font-bold text-neutral-950' : 'text-neutral-950'}>{symbol}{servicePrice.toFixed(2)}</span>
+                                  <span className={bookingPayment.policy === 'full' ? 'font-bold text-neutral-950' : 'text-neutral-950'}>{symbol}{originalServicePrice.toFixed(2)}</span>
                                 </div>
+
+                                {voucherDiscountAmount > 0 && (
+                                  <>
+                                    <div className="flex items-center justify-between gap-3">
+                                      <span className="text-neutral-600">Voucher discount</span>
+                                      <span className="text-emerald-700">-{symbol}{voucherDiscountAmount.toFixed(2)}</span>
+                                    </div>
+                                    <div className="flex items-center justify-between gap-3">
+                                      <span className="font-medium text-neutral-700">Final Service Price</span>
+                                      <span className="font-semibold text-neutral-950">{symbol}{servicePrice.toFixed(2)}</span>
+                                    </div>
+                                  </>
+                                )}
 
                                 {bookingPayment.policy === 'percentage' && (
                                   <div className="flex items-center justify-between gap-3">

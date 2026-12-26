@@ -133,6 +133,12 @@ export default function CheckoutPage({ appointmentUuid: propAppointmentUuid }) {
   const remainingAmount = breakdown?.remaining_amount_cents != null
     ? Number(breakdown.remaining_amount_cents) / minorUnitFactor(currency)
     : Math.max(0, serviceTotal - onlineAmount);
+  const originalServicePrice = breakdown?.original_service_price_cents != null
+    ? Number(breakdown.original_service_price_cents) / minorUnitFactor(currency)
+    : serviceTotal;
+  const voucherDiscountAmount = breakdown?.voucher_discount_cents != null
+    ? Number(breakdown.voucher_discount_cents) / minorUnitFactor(currency)
+    : 0;
 
   // Determine whether the appointment has already been paid.
   // Accept common paid status labels returned by backend/Stripe.
@@ -226,8 +232,23 @@ export default function CheckoutPage({ appointmentUuid: propAppointmentUuid }) {
                       <p className="text-xs text-neutral-500">Full service price</p>
                     )}
                   </div>
-                  <strong className="text-sm text-neutral-950">{formatMoney(serviceTotal, currency)}</strong>
+                  <strong className="text-sm text-neutral-950">{formatMoney(originalServicePrice, currency)}</strong>
                 </div>
+
+                {voucherDiscountAmount > 0 && (
+                  <>
+                    <div className="flex items-center justify-between border-t border-neutral-200 px-3 py-2.5">
+                      <p className="text-xs text-emerald-700">Voucher discount</p>
+                      <strong className="text-sm text-emerald-700">
+                        -{formatMoney(voucherDiscountAmount, currency)}
+                      </strong>
+                    </div>
+                    <div className="flex items-center justify-between border-t border-neutral-200 px-3 py-2.5">
+                      <p className="text-xs font-medium text-neutral-700">Final Service Price</p>
+                      <strong className="text-sm text-neutral-950">{formatMoney(serviceTotal, currency)}</strong>
+                    </div>
+                  </>
+                )}
 
                 <div className="border-t border-neutral-200 bg-emerald-50 px-3 py-3">
                   <div className="flex items-center justify-between">
