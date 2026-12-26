@@ -244,6 +244,18 @@ export default function CategorySearchClient({
     );
     const [venues, setVenues] = useState(initialVenues);
     const [venuesMeta, setVenuesMeta] = useState(initialVenuesMeta);
+    const [currentPage, setCurrentPage] = useState(
+        initialVenuesMeta?.current_page ? Number(initialVenuesMeta.current_page) : 1
+    );
+    const [isLoadingMore, setIsLoadingMore] = useState(false);
+    const [hasMore, setHasMore] = useState(() => {
+        const initialCurrent = Number(initialVenuesMeta?.current_page);
+        const initialLast = Number(initialVenuesMeta?.last_page);
+        if (Number.isFinite(initialCurrent) && Number.isFinite(initialLast)) {
+            return initialCurrent < initialLast;
+        }
+        return Number(initialVenuesMeta?.total || 0) > initialVenues.length;
+    });
     const [selectedLocation, setSelectedLocation] = useState(
         initialLocationLat && initialLocationLon
             ? { lat: initialLocationLat, lon: initialLocationLon, address: initialLocationLabel }
@@ -275,6 +287,11 @@ export default function CategorySearchClient({
     const dropdownLockRef = React.useRef(false);
     const suppressNextFocusRef = React.useRef(false);
     const featuredServicesFetchedRef = React.useRef(false);
+    const loadMoreRef = React.useRef(null);
+    const loadedPagesRef = React.useRef(new Set([
+        initialVenuesMeta?.current_page ? Number(initialVenuesMeta.current_page) : 1
+    ]));
+    const fetchingPagesRef = React.useRef(new Set());
 
     const distanceOptions = React.useMemo(() => [
         { value: '5mi', label: '5mi' },
@@ -323,13 +340,34 @@ export default function CategorySearchClient({
     };
 
     // Perform search with current filters
-    const performSearch = async (category, location, dist, service) => {
+    const performSearch = React.useCallback(async (
+        category,
+        location,
+        dist,
+        service,
+        { page = 1, append = false } = {}
+    ) => {
         if (!category) return;
 
-        setLoading(true);
+        if (!append) {
+            loadedPagesRef.current = new Set([1]);
+            fetchingPagesRef.current = new Set();
+        } else {
+            if (loadedPagesRef.current.has(page)) return;
+            if (fetchingPagesRef.current.has(page)) return;
+        }
+
+        if (append) {
+            setIsLoadingMore(true);
+        } else {
+            setLoading(true);
+        }
+
+        fetchingPagesRef.current.add(page);
+
         try {
-            const params = { perPage: 20, page: 1 };
-            if (category) params.category = category.name; // Use category name, not slug
+            const params = { perPage: 20, page };
+            if (category) params.category = category.name;
             if (service) params.service = service;
             if (location?.lat) params.lat = location.lat;
             if (location?.lon) params.lon = location.lon;
@@ -338,27 +376,60 @@ export default function CategorySearchClient({
             console.debug('[CategorySearchClient] Performing search with params:', params);
             const response = await searchVenues(params);
             console.debug('[CategorySearchClient] Search response:', response);
-            setVenues(response.data || []);
-            setVenuesMeta(response.meta || null);
+
+            const newVenues = response.data || [];
+            const meta = response.meta || null;
+            setVenuesMeta(meta);
+
+            if (append) {
+                setVenues((previousVenues) => {
+                    const existing = new Set(previousVenues.map((venue) => venue.uuid));
+                    const uniqueNewVenues = newVenues.filter((venue) => !existing.has(venue.uuid));
+                    return [...previousVenues, ...uniqueNewVenues];
+                });
+                loadedPagesRef.current.add(page);
+            } else {
+                setVenues(newVenues);
+                loadedPagesRef.current = new Set([1]);
+            }
+
+            setCurrentPage(page);
+
+            const responseCurrent = Number.isFinite(Number(meta?.current_page))
+                ? Number(meta.current_page)
+                : null;
+            const responseLast = Number.isFinite(Number(meta?.last_page))
+                ? Number(meta.last_page)
+                : null;
+            const responseTotal = typeof meta?.total === 'number'
+                ? meta.total
+                : null;
+
+            if (responseCurrent !== null && responseLast !== null) {
+                setHasMore(responseCurrent <= responseLast && responseCurrent < responseLast);
+            } else if (responseTotal !== null) {
+                const loadedCount = append ? venues.length + newVenues.length : newVenues.length;
+                setHasMore(loadedCount < responseTotal);
+            } else {
+                setHasMore(false);
+            }
         } catch (error) {
             console.error('[CategorySearchClient] Failed to fetch venues:', error);
-            console.error('[CategorySearchClient] Error type:', error.code || 'UNKNOWN');
-            
-            if (error.response) {
-                console.error('[CategorySearchClient] Response status:', error.response.status);
-                console.error('[CategorySearchClient] Response data:', error.response.data);
-            } else if (error.request) {
-                console.error('[CategorySearchClient] No response received (Network Error)');
-                console.error('[CategorySearchClient] Request URL:', error.config?.url);
-                console.warn('[CategorySearchClient] DEBUGGING: Backend server may be unavailable');
-            } else {
-                console.error('[CategorySearchClient] Error message:', error.message);
+            if (!append) {
+                setVenues([]);
+                setVenuesMeta(null);
+                setCurrentPage(1);
+                setHasMore(false);
             }
-            setVenues([]);
         } finally {
-            setLoading(false);
+            fetchingPagesRef.current.delete(page);
+            if (append) {
+                setIsLoadingMore(false);
+            } else {
+                setLoading(false);
+            }
         }
-    };
+    }, [venues.length]);
 
     // Fetch featured services for this category
     const fetchFeaturedServices = React.useCallback(async () => {
@@ -549,8 +620,67 @@ export default function CategorySearchClient({
         return () => document.removeEventListener("mousedown", handleClick);
     }, []);
 
+    React.useEffect(() => {
+        if (!selectedCategory || !hasMore || isLoadingMore || loading) return;
+
+        const sentinel = loadMoreRef.current;
+        if (!sentinel) return;
+
+        let observer = null;
+        const startObserving = () => {
+            if (observer) return;
+            observer = new IntersectionObserver(
+                (entries) => {
+                    if (entries[0].isIntersecting && hasMore && !isLoadingMore && !loading) {
+                        void performSearch(
+                            selectedCategory,
+                            selectedLocation,
+                            distance,
+                            selectedService?.name || "",
+                            { page: currentPage + 1, append: true }
+                        );
+                    }
+                },
+                { root: null, rootMargin: "200px 0px", threshold: 0.1 }
+            );
+            observer.observe(sentinel);
+        };
+
+        const onUserIntent = () => {
+            startObserving();
+            window.removeEventListener("scroll", onUserIntent);
+            window.removeEventListener("wheel", onUserIntent);
+            window.removeEventListener("touchstart", onUserIntent);
+        };
+
+        if (window.scrollY > 0) {
+            startObserving();
+        } else {
+            window.addEventListener("scroll", onUserIntent, { passive: true });
+            window.addEventListener("wheel", onUserIntent, { passive: true });
+            window.addEventListener("touchstart", onUserIntent, { passive: true });
+        }
+
+        return () => {
+            window.removeEventListener("scroll", onUserIntent);
+            window.removeEventListener("wheel", onUserIntent);
+            window.removeEventListener("touchstart", onUserIntent);
+            if (observer) observer.disconnect();
+        };
+    }, [
+        selectedCategory,
+        selectedLocation,
+        distance,
+        selectedService,
+        hasMore,
+        isLoadingMore,
+        loading,
+        currentPage,
+        performSearch,
+    ]);
+
     return (
-        <div className="relative w-full min-h-screen overflow-hidden pt-2 pb-0 md:pt-4">
+        <div className="relative w-full min-h-screen pt-2 pb-0 md:pt-4">
             {/* Full-width search bar */}
             <div className="relative w-full flex justify-center px-5 sm:px-6 pb-4 z-30">
                 <div className="max-w-4xl w-full">
@@ -766,7 +896,7 @@ export default function CategorySearchClient({
                                         ))}
                                     </>
                                 ) : serviceQuery.trim().length >= 1 ? (
-                                    <div className="p-4 text-center text-sm text-gray-500">No services found for "{serviceQuery}"</div>
+                                    <div className="p-4 text-center text-sm text-gray-500">No services found for &quot;{serviceQuery}&quot;</div>
                                 ) : featuredServices.length > 0 ? (
                                     <>
                                         <div className="sticky top-0 px-4 py-2 bg-gray-50 text-xs font-semibold text-gray-600 border-b border-gray-200">Featured Services</div>
@@ -833,9 +963,9 @@ export default function CategorySearchClient({
             {/* ===== SEARCH RESULTS SECTION ===== */}
             {selectedCategory ? (
                 <>
-                    <section className="flex flex-1 overflow-y-auto hide-scrollbar h-[calc(100vh-280px)] relative">
+                    <section className={showMap ? "flex items-start relative w-full" : "relative w-full"}>
                     {/* Results Column */}
-                    <div className={showMap ? "flex-1 md:flex-none md:w-1/2 overflow-y-auto hide-scrollbar pl-0 pr-4 py-4" : "w-full overflow-y-auto hide-scrollbar px-0 py-4"}>
+                    <div className={showMap ? "flex-1 md:flex-none md:w-1/2 pl-0 md:pr-4 py-4" : "w-full px-0 py-4"}>
                         <div className={showMap ? "max-w-2xl mx-auto" : ""}>
                             {/* Loading State */}
                             {loading && (
@@ -904,6 +1034,9 @@ export default function CategorySearchClient({
                                     selectedLocation={selectedLocation}
                                     activeServiceName={selectedService?.name || ""}
                                     categoryName={selectedCategory?.name || ""}
+                                    loading={loading || isLoadingMore}
+                                    hasMore={hasMore}
+                                    loadMoreRef={loadMoreRef}
                                     expandedOpeningHours={expandedOpeningHours}
                                     toggleOpeningHours={toggleOpeningHours}
                                     expandedGroups={expandedGroups}
@@ -923,7 +1056,7 @@ export default function CategorySearchClient({
 
                     {/* Map Column: Shows when map is enabled */}
                     {showMap && (
-                        <div className="hidden md:block w-1/2 bg-white border-l border-gray-200 h-full overflow-hidden">
+                        <div className="hidden md:block sticky top-4 w-1/2 h-[calc(100vh-2rem)] bg-white border-l border-gray-200 overflow-hidden">
                             {(mapsReady || (typeof window !== 'undefined' && window?.google?.maps)) && venues.length > 0 ? (
                                 <VenueMap
                                     venues={venues}
