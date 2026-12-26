@@ -22,6 +22,7 @@ import {
 import Select from 'react-select';
 import LocationSearch from '@/components/search/LocationSearch';
 import VenueSearchResultsList from '@/components/search/VenueSearchResultsList';
+import { createNumberedMarkerIcon, setMarkerHoverWrapper } from '@/components/search/mapMarkerIcon';
 import { searchVenues, searchServices } from '@/services/search/searchService';
 import { cn } from '@/lib/utils';
 import useGoogleMapsReady from '@/hooks/useGoogleMapsReady';
@@ -76,6 +77,7 @@ function VenueMap({ venues, selectedLocation, router, mapsReady, hoveredVenueUui
         mapInstanceRef.current = new window.google.maps.Map(mapRef.current, {
           zoom: 12,
           center,
+          zoomControl: false,
           mapTypeControl: false,
           fullscreenControl: false,
           streetViewControl: false,
@@ -118,11 +120,9 @@ function VenueMap({ venues, selectedLocation, router, mapsReady, hoveredVenueUui
           position,
           map: mapInstanceRef.current,
           title: venue.venue?.name || "Venue",
-          label: {
-            text: String(index + 1),
-            color: "#fff",
-            fontWeight: "bold",
-          },
+          icon: createNumberedMarkerIcon(index + 1),
+          optimized: false,
+          zIndex: index + 1,
         });
 
         const infoContent = `
@@ -169,6 +169,7 @@ function VenueMap({ venues, selectedLocation, router, mapsReady, hoveredVenueUui
           marker,
           infoWindow,
           uuid: venue.venue?.uuid || venue.uuid,
+          number: index + 1,
         });
 
         bounds.extend(position);
@@ -209,26 +210,70 @@ function VenueMap({ venues, selectedLocation, router, mapsReady, hoveredVenueUui
   React.useEffect(() => {
     if (typeof window === "undefined") return;
 
-    markersRef.current.forEach(({ marker, uuid }) => {
+    markersRef.current.forEach(({ marker, uuid, number }) => {
       if (!marker) return;
 
       if (hoveredVenueUuid && uuid === hoveredVenueUuid) {
-        marker.setZIndex(1000);
-        if (window.google?.maps?.Animation) {
-          marker.setAnimation(window.google.maps.Animation.BOUNCE);
-        }
+        marker.setIcon(createNumberedMarkerIcon(number, true));
+        marker.setZIndex(2147483647);
+        marker.setOptions({ optimized: false });
+        setMarkerHoverWrapper(marker, true);
       } else {
-        marker.setZIndex(0);
-        marker.setAnimation(null);
+        marker.setIcon(createNumberedMarkerIcon(number));
+        marker.setZIndex(number);
+        marker.setOptions({ optimized: false });
+        setMarkerHoverWrapper(marker, false);
       }
     });
 
     return () => {
-      markersRef.current.forEach(({ marker }) => marker?.setAnimation(null));
+      markersRef.current.forEach(({ marker, number }) => {
+        marker?.setIcon(createNumberedMarkerIcon(number));
+        marker?.setZIndex(number);
+        marker?.setOptions({ optimized: false });
+        if (marker) setMarkerHoverWrapper(marker, false);
+      });
     };
   }, [hoveredVenueUuid, venues]);
 
-  return <div ref={mapRef} style={{ width: '100%', height: '100%' }} />;
+  const handleZoomIn = () => {
+    if (!mapInstanceRef.current) return;
+    const currentZoom = mapInstanceRef.current.getZoom();
+    mapInstanceRef.current.setZoom(Math.min(currentZoom + 1, 21));
+  };
+
+  const handleZoomOut = () => {
+    if (!mapInstanceRef.current) return;
+    const currentZoom = mapInstanceRef.current.getZoom();
+    mapInstanceRef.current.setZoom(Math.max(currentZoom - 1, 0));
+  };
+
+  return (
+    <div className="w-full h-full relative">
+      <div ref={mapRef} className="w-full h-full" />
+
+      <div className="absolute top-4 right-4 flex flex-col gap-1 z-10">
+        <button
+          type="button"
+          onClick={handleZoomIn}
+          className="w-10 h-10 bg-white border border-gray-300 rounded-md shadow-md hover:bg-gray-50 hover:shadow-lg transition-all flex items-center justify-center text-lg font-bold text-gray-700"
+          title="Zoom in"
+          aria-label="Zoom in"
+        >
+          +
+        </button>
+        <button
+          type="button"
+          onClick={handleZoomOut}
+          className="w-10 h-10 bg-white border border-gray-300 rounded-md shadow-md hover:bg-gray-50 hover:shadow-lg transition-all flex items-center justify-center text-lg font-bold text-gray-700"
+          title="Zoom out"
+          aria-label="Zoom out"
+        >
+          −
+        </button>
+      </div>
+    </div>
+  );
 }
 
 /**

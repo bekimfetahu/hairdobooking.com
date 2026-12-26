@@ -104,6 +104,21 @@ html {
   background: #9ca3af;
 }
 
+@keyframes marker-hover-bounce {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  55% {
+    transform: translateY(-4px);
+  }
+}
+
+.marker-hover-bounce {
+  animation: marker-hover-bounce 700ms ease-in-out infinite;
+  transform-origin: 50% 100%;
+  will-change: transform;
+}
+
 /* Apply variables to body */
 body {
   background: var(--background);

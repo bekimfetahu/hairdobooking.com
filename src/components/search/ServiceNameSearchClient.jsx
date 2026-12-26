@@ -7,6 +7,7 @@ import LocationSearch from "@/components/search/LocationSearch";
 import PillCarousel from "@/components/content/PillCarousel";
 import VenueSearchResultCard from "@/components/search/VenueSearchResultCard";
 import VenueSearchResultsList from "@/components/search/VenueSearchResultsList";
+import { createNumberedMarkerIcon, setMarkerHoverWrapper } from "@/components/search/mapMarkerIcon";
 import { useSearchFilters } from "@/hooks/useSearchFilters";
 import { useServiceSearch } from "@/hooks/useServiceSearch";
 import { searchVenues } from "@/services/search/searchService";
@@ -64,6 +65,7 @@ function VenueMap({ venues, selectedLocation, serviceName, searchDistance, route
         mapInstanceRef.current = new window.google.maps.Map(mapRef.current, {
           zoom: 12,
           center,
+          zoomControl: false,
           mapTypeControl: false,
           fullscreenControl: false,
           streetViewControl: false,
@@ -101,11 +103,9 @@ function VenueMap({ venues, selectedLocation, serviceName, searchDistance, route
             position,
             map: mapInstanceRef.current,
             title: venue.venue?.name || "Venue",
-            label: {
-              text: String(index + 1),
-              color: "#fff",
-              fontWeight: "bold",
-            },
+            icon: createNumberedMarkerIcon(index + 1),
+            optimized: false,
+            zIndex: index + 1,
           });
 
           const imageUrl = venue.primary_image?.url || venue.primary_image || venue.image || venue.venue?.primary_image?.url || venue.venue?.primary_image || null;
@@ -156,6 +156,7 @@ function VenueMap({ venues, selectedLocation, serviceName, searchDistance, route
             marker,
             infoWindow,
             uuid: venue.venue?.uuid || venue.uuid,
+            number: index + 1,
           });
 
           bounds.extend(position);
@@ -229,22 +230,29 @@ function VenueMap({ venues, selectedLocation, serviceName, searchDistance, route
   React.useEffect(() => {
     if (typeof window === "undefined") return;
 
-    markersRef.current.forEach(({ marker, uuid }) => {
+    markersRef.current.forEach(({ marker, uuid, number }) => {
       if (!marker) return;
 
       if (hoveredVenueUuid && uuid === hoveredVenueUuid) {
-        marker.setZIndex(1000);
-        if (window.google?.maps?.Animation) {
-          marker.setAnimation(window.google.maps.Animation.BOUNCE);
-        }
+        marker.setIcon(createNumberedMarkerIcon(number, true));
+        marker.setZIndex(2147483647);
+        marker.setOptions({ optimized: false });
+        setMarkerHoverWrapper(marker, true);
       } else {
-        marker.setZIndex(0);
-        marker.setAnimation(null);
+        marker.setIcon(createNumberedMarkerIcon(number));
+        marker.setZIndex(number);
+        marker.setOptions({ optimized: false });
+        setMarkerHoverWrapper(marker, false);
       }
     });
 
     return () => {
-      markersRef.current.forEach(({ marker }) => marker?.setAnimation(null));
+      markersRef.current.forEach(({ marker, number }) => {
+        marker?.setIcon(createNumberedMarkerIcon(number));
+        marker?.setZIndex(number);
+        marker?.setOptions({ optimized: false });
+        if (marker) setMarkerHoverWrapper(marker, false);
+      });
     };
   }, [hoveredVenueUuid, venues]);
 
