@@ -355,6 +355,9 @@ export default function CategorySearchClient({
     const dropdownLockRef = React.useRef(false);
     const suppressNextFocusRef = React.useRef(false);
     const featuredServicesFetchedRef = React.useRef(false);
+    const categoryScrollRef = React.useRef(null);
+    const categoryScrollTargetRef = React.useRef(null);
+    const categoryScrollAnimationRef = React.useRef(null);
     const loadMoreRef = React.useRef(null);
     const loadedPagesRef = React.useRef(new Set([
         initialVenuesMeta?.current_page ? Number(initialVenuesMeta.current_page) : 1
@@ -622,6 +625,93 @@ export default function CategorySearchClient({
             // Perform search with the selected service
             performSearch(selectedCategory, selectedLocation, distance, selectedService.name);
         }
+    };
+
+    const scrollCategories = React.useCallback((direction) => {
+        const container = categoryScrollRef.current;
+        if (!container) return;
+
+        const firstCategoryButton = container.querySelector("[data-category-index]");
+        const distance = firstCategoryButton
+            ? firstCategoryButton.getBoundingClientRect().width + 8
+            : 120;
+
+        if (categoryScrollTargetRef.current === null) {
+            categoryScrollTargetRef.current = container.scrollLeft;
+        }
+
+        const maxScroll = Math.max(container.scrollWidth - container.clientWidth, 0);
+        const directionOffset = direction === "left" ? -distance : distance;
+        const nextTarget = Math.max(
+            0,
+            Math.min(categoryScrollTargetRef.current + directionOffset, maxScroll)
+        );
+        categoryScrollTargetRef.current = nextTarget;
+
+        if (categoryScrollAnimationRef.current !== null) return;
+
+        const animate = () => {
+            const target = categoryScrollTargetRef.current ?? container.scrollLeft;
+            const current = container.scrollLeft;
+            const difference = target - current;
+
+            if (Math.abs(difference) <= 0.5) {
+                container.scrollLeft = target;
+                categoryScrollAnimationRef.current = null;
+                return;
+            }
+
+            container.scrollLeft = current + difference * 0.32;
+            categoryScrollAnimationRef.current = window.requestAnimationFrame(animate);
+        };
+
+        categoryScrollAnimationRef.current = window.requestAnimationFrame(animate);
+    }, []);
+
+    React.useEffect(() => {
+        const handleGlobalCategoryScroll = (event) => {
+            if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+            if (event.defaultPrevented) return;
+
+            const target = event.target;
+            if (target instanceof HTMLElement) {
+                const isEditable = target.matches(
+                    'input, textarea, select, [contenteditable="true"], [role="textbox"], [role="combobox"]'
+                );
+                if (isEditable || target.closest('input, textarea, select, [contenteditable="true"], [role="textbox"], [role="combobox"]')) {
+                    return;
+                }
+            }
+
+            event.preventDefault();
+            scrollCategories(event.key === "ArrowLeft" ? "left" : "right");
+        };
+
+        window.addEventListener("keydown", handleGlobalCategoryScroll);
+        return () => {
+            window.removeEventListener("keydown", handleGlobalCategoryScroll);
+            if (categoryScrollAnimationRef.current !== null) {
+                window.cancelAnimationFrame(categoryScrollAnimationRef.current);
+                categoryScrollAnimationRef.current = null;
+            }
+        };
+    }, [scrollCategories]);
+
+    const handleCategoryButtonKeyDown = (event, index) => {
+        if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+
+        event.preventDefault();
+        event.stopPropagation();
+
+        const buttons = categoryScrollRef.current?.querySelectorAll("[data-category-index]");
+        if (!buttons?.length) return;
+
+        const nextIndex = event.key === "ArrowLeft"
+            ? Math.max(index - 1, 0)
+            : Math.min(index + 1, buttons.length - 1);
+        const nextButton = buttons[nextIndex];
+        nextButton?.focus({ preventScroll: true });
+        scrollCategories(event.key === "ArrowLeft" ? "left" : "right");
     };
 
     // Toggle opening hours visibility for a venue
@@ -1006,12 +1096,46 @@ export default function CategorySearchClient({
                         Categories
                     </h2>
 
-                    <div className="overflow-x-auto pb-2">
+                    <div
+                        ref={categoryScrollRef}
+                        role="region"
+                        aria-label="Category items"
+                        onScroll={() => {
+                            if (categoryScrollAnimationRef.current === null) {
+                                categoryScrollTargetRef.current = categoryScrollRef.current?.scrollLeft ?? null;
+                            }
+                        }}
+                        onWheel={() => {
+                            if (categoryScrollAnimationRef.current !== null) {
+                                window.cancelAnimationFrame(categoryScrollAnimationRef.current);
+                                categoryScrollAnimationRef.current = null;
+                                categoryScrollTargetRef.current = categoryScrollRef.current?.scrollLeft ?? null;
+                            }
+                        }}
+                        onTouchStart={() => {
+                            if (categoryScrollAnimationRef.current !== null) {
+                                window.cancelAnimationFrame(categoryScrollAnimationRef.current);
+                                categoryScrollAnimationRef.current = null;
+                                categoryScrollTargetRef.current = categoryScrollRef.current?.scrollLeft ?? null;
+                            }
+                        }}
+                        onPointerDown={() => {
+                            if (categoryScrollAnimationRef.current !== null) {
+                                window.cancelAnimationFrame(categoryScrollAnimationRef.current);
+                                categoryScrollAnimationRef.current = null;
+                                categoryScrollTargetRef.current = categoryScrollRef.current?.scrollLeft ?? null;
+                            }
+                        }}
+                        className="glass-scrollbar overflow-x-auto pb-2 outline-none"
+                    >
                         <div className="flex gap-2 flex-nowrap min-w-min">
-                            {categories.map((category) => (
+                            {categories.map((category, index) => (
                                 <button
                                     key={category.uuid}
+                                    type="button"
+                                    data-category-index={index}
                                     onClick={() => handleCategorySelect(category)}
+                                    onKeyDown={(event) => handleCategoryButtonKeyDown(event, index)}
                                     className={`flex-shrink-0 px-3 py-1 rounded-lg transition-all duration-200 flex flex-row items-center gap-2 border-2 whitespace-nowrap ${selectedCategory?.uuid === category.uuid
                                             ? 'bg-red-600 border-red-600 text-white shadow-lg'
                                             : 'bg-white border-black text-black hover:bg-gray-50'
