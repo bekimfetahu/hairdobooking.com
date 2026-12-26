@@ -244,8 +244,8 @@ export default function CheckoutPage({ appointmentUuid: propAppointmentUuid }) {
                       </strong>
                     </div>
                     <div className="flex items-center justify-between border-t border-neutral-200 px-3 py-2.5">
-                      <p className="text-xs font-medium text-neutral-700">Final Service Price</p>
-                      <strong className="text-sm text-neutral-950">{formatMoney(serviceTotal, currency)}</strong>
+                      <p className="text-xs text-neutral-700">Final Service Price</p>
+                      <span className="text-sm text-neutral-950">{formatMoney(serviceTotal, currency)}</span>
                     </div>
                   </>
                 )}

@@ -2025,8 +2025,8 @@ function InnerSalonClient({
                                       <span className="text-emerald-700">-{symbol}{voucherDiscountAmount.toFixed(2)}</span>
                                     </div>
                                     <div className="flex items-center justify-between gap-3">
-                                      <span className="font-medium text-neutral-700">Final Service Price</span>
-                                      <span className="font-semibold text-neutral-950">{symbol}{servicePrice.toFixed(2)}</span>
+                                      <span className="text-neutral-700">Final Service Price</span>
+                                      <span className="text-neutral-950">{symbol}{servicePrice.toFixed(2)}</span>
                                     </div>
                                   </>
                                 )}
