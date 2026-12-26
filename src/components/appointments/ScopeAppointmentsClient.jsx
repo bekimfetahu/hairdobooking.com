@@ -292,13 +292,15 @@ export default function ScopeAppointmentsClient({ scope = 'upcoming' }) {
               </div>
             )}
 
-            {isPaid && (!isCancelled || !hasRefundInfo) && (
+            {isPaid && (
               <div className="flex items-center gap-2">
                 <div className="flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-br from-white to-emerald-50 text-emerald-600 shadow-sm border border-emerald-100">
                   <Banknote size={16} strokeWidth={1.5} />
                 </div>
                 <div className="min-w-0 text-sm">
-                  <strong className="text-emerald-700">Paid</strong>
+                  <strong className="text-emerald-700">
+                    {isCancelled ? 'Original payment' : 'Paid'}
+                  </strong>
                   {paymentAmount && <span className="ml-1 text-neutral-600">— {paymentAmount}</span>}
                   {!isCancelled && remainingVenueAmount > 0 && (
                     <span className="ml-1 block text-amber-700">
