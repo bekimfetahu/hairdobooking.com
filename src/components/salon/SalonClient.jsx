@@ -661,6 +661,12 @@ function InnerSalonClient({
     const rescheduleOriginalServicePrice = rescheduleContext?.payment_breakdown?.original_service_price_cents != null
       ? Number(rescheduleContext.payment_breakdown.original_service_price_cents) / minorUnitFactor(rescheduleCurrency)
       : null;
+    const paidOnlineAmount = rescheduleContext?.payment_breakdown?.online_payment_amount_cents != null
+      ? Number(rescheduleContext.payment_breakdown.online_payment_amount_cents) / minorUnitFactor(rescheduleCurrency)
+      : null;
+    const remainingAtVenueAmount = rescheduleContext?.payment_breakdown?.remaining_amount_cents != null
+      ? Number(rescheduleContext.payment_breakdown.remaining_amount_cents) / minorUnitFactor(rescheduleCurrency)
+      : null;
     const originalServicePrice = rescheduleOriginalServicePrice ?? currentProfessionalPrice ?? 0;
     const policy = salon?.venue?.marketplace_payment_policy
       || ({ 1: 'full', 2: 'percentage', 3: 'fixed' }[Number(salon?.venue?.marketplace_option)] ?? 'full');
@@ -677,6 +683,8 @@ function InnerSalonClient({
         finalServicePrice: servicePrice,
         onlineAmount,
         remainingAmount: Math.max(0, servicePrice - onlineAmount),
+        paidOnlineAmount,
+        remainingAtVenueAmount,
       };
     }
 
@@ -690,6 +698,8 @@ function InnerSalonClient({
         finalServicePrice: servicePrice,
         onlineAmount,
         remainingAmount: Math.max(0, servicePrice - onlineAmount),
+        paidOnlineAmount,
+        remainingAtVenueAmount,
       };
     }
 
@@ -700,6 +710,8 @@ function InnerSalonClient({
       finalServicePrice: servicePrice,
       onlineAmount: servicePrice,
       remainingAmount: 0,
+      paidOnlineAmount,
+      remainingAtVenueAmount,
     };
   }, [currentProfessionalPrice, finalProfessionalPrice, minProfessionalPrice, salon, rescheduleContext]);
 
@@ -2111,32 +2123,60 @@ function InnerSalonClient({
                                   </>
                                 )}
 
-                                {bookingPayment.policy === 'percentage' && (
+                                {!rescheduleContext && bookingPayment.policy === 'percentage' && (
                                   <div className="flex items-center justify-between gap-3">
                                     <span className="text-neutral-600">Percentage deposit</span>
                                     <span className="text-neutral-950">{bookingPayment.percentage}%</span>
                                   </div>
                                 )}
 
-                                {bookingPayment.policy === 'fixed' && (
+                                {!rescheduleContext && bookingPayment.policy === 'fixed' && (
                                   <div className="flex items-center justify-between gap-3">
                                     <span className="text-neutral-600">Fixed deposit</span>
                                     <span className="text-neutral-950">{symbol}{bookingPayment.fixedDeposit.toFixed(2)}</span>
                                   </div>
                                 )}
 
-                                {bookingPayment.policy !== 'full' && (
-                                  <div className="flex items-center justify-between gap-3">
-                                    <span className="font-bold text-neutral-950">To pay now</span>
-                                    <strong className="font-bold text-neutral-950">{symbol}{bookingPayment.onlineAmount.toFixed(2)}</strong>
-                                  </div>
-                                )}
+                                {rescheduleContext ? (
+                                  <>
+                                    {Number(bookingPayment.paidOnlineAmount || 0) > 0 && (
+                                      <div className="flex items-center justify-between gap-3">
+                                        <span className="font-bold text-neutral-950">Paid</span>
+                                        <strong className="font-bold text-neutral-950">{symbol}{Number(bookingPayment.paidOnlineAmount).toFixed(2)}</strong>
+                                      </div>
+                                    )}
 
-                                {bookingPayment.remainingAmount > 0 && (
-                                  <div className="flex items-center justify-between gap-3">
-                                    <span className="text-neutral-600">To pay at venue</span>
-                                    <span className="text-neutral-950">{symbol}{bookingPayment.remainingAmount.toFixed(2)}</span>
-                                  </div>
+                                    {Number(bookingPayment.remainingAtVenueAmount || 0) > 0 && (
+                                      <div className="flex items-center justify-between gap-3">
+                                        <span className="text-neutral-600">Remaining at venue</span>
+                                        <span className="text-neutral-950">{symbol}{Number(bookingPayment.remainingAtVenueAmount).toFixed(2)}</span>
+                                      </div>
+                                    )}
+
+                                    {Number(bookingPayment.paidOnlineAmount || 0) <= 0 &&
+                                      Number(bookingPayment.remainingAtVenueAmount || 0) <= 0 && (
+                                        <div className="flex items-center justify-between gap-3">
+                                          <span className="font-bold text-neutral-950">Payment</span>
+                                          <strong className="font-bold text-neutral-950">No payment due</strong>
+                                        </div>
+                                      )}
+                                  </>
+                                ) : (
+                                  <>
+                                    {bookingPayment.policy !== 'full' && (
+                                      <div className="flex items-center justify-between gap-3">
+                                        <span className="font-bold text-neutral-950">To pay now</span>
+                                        <strong className="font-bold text-neutral-950">{symbol}{bookingPayment.onlineAmount.toFixed(2)}</strong>
+                                      </div>
+                                    )}
+
+                                    {bookingPayment.remainingAmount > 0 && (
+                                      <div className="flex items-center justify-between gap-3">
+                                        <span className="text-neutral-600">To pay at venue</span>
+                                        <span className="text-neutral-950">{symbol}{bookingPayment.remainingAmount.toFixed(2)}</span>
+                                      </div>
+                                    )}
+                                  </>
                                 )}
                               </div>
                             );
