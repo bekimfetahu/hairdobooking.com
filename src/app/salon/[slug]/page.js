@@ -47,7 +47,8 @@ export default async function SalonPage({ params, searchParams }) {
       variant="dashboard" 
       customHeader={true}
       customHeaderContent={<SalonHeader salon={salon} />}
-      contentClassName="mt-6"
+      headerClassName="mb-3 sm:mb-4"
+      contentClassName="mt-0"
     >
       <SalonClient
         slug={slug}

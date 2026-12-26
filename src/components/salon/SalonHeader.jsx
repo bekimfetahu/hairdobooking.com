@@ -139,10 +139,7 @@ function InnerSalonHeader({ salon }) {
   return (
     <div className="grid gap-6 items-start lg:items-end lg:grid-cols-[1fr_auto]">
       {/* Left column: Salon info - always visible */}
-      <div className="flex flex-col gap-2 max-w-3xl">
-        <p className="text-sm font-semibold uppercase tracking-[0.25em] text-primary">
-          Your salon
-        </p>
+      <div className="flex flex-col gap-1 max-w-3xl">
         <h1 className="text-4xl font-semibold tracking-tight text-neutral-950 md:text-5xl">
           {venueName}
         </h1>
