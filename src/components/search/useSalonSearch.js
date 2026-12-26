@@ -9,7 +9,6 @@ export default function useSalonSearch({
   initialLocationLon = null,
   initialDistance = '50mi',
   initialQuery = '',
-  scrollContainerRef = null,
 }) {
   const [displayedVenues, setDisplayedVenues] = React.useState(initialVenues || []);
   const [totalVenues, setTotalVenues] = React.useState(initialMeta?.total ?? 0);

@@ -3,6 +3,9 @@
 import React, { useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 
+const buildLoopQueue = (items) =>
+  items.length > 1 ? [...items, ...items, ...items] : items;
+
 export default function ImageSlider({
   slides = [],
   autorun = false,
@@ -12,7 +15,7 @@ export default function ImageSlider({
   sliderHeight = 320,
   sliderHeightMobile = null,
 }) {
-  const [queue, setQueue] = useState(slides);
+  const [queue, setQueue] = useState(() => buildLoopQueue(slides));
   const [isMobile, setIsMobile] = useState(false);
   const [paused, setPaused] = useState(false);
   const [transitionEnabled, setTransitionEnabled] = useState(true);
@@ -22,70 +25,99 @@ export default function ImageSlider({
   const slideRefs = useRef([]);
   const autoplayRef = useRef(null);
   const pendingActionRef = useRef(null);
+  const trackIndexRef = useRef(slides.length > 1 ? slides.length : 0);
+  const previousSlidesSignatureRef = useRef(null);
+  const slidesSignature = slides.map((slide) => slide?.src || "").join("|");
 
   const resolveHeightValue = (height) => (typeof height === "number" ? `${height}px` : height);
   const sliderHeightValue = isMobile && sliderHeightMobile != null
     ? resolveHeightValue(sliderHeightMobile)
     : resolveHeightValue(sliderHeight);
 
-  useEffect(() => {
-    setQueue(slides);
-    setLabelSlide(slides[0] ?? null);
-    setTranslateX(0);
-    setTransitionEnabled(true);
-    setIsAnimating(false);
-    pendingActionRef.current = null;
-  }, [slides]);
-
-  useEffect(() => {
-    const updateMobileState = () => setIsMobile(window.innerWidth < 768);
-    updateMobileState();
-    window.addEventListener("resize", updateMobileState);
-    return () => window.removeEventListener("resize", updateMobileState);
-  }, []);
-
-  const getSlideWidth = (index = 0) => {
+  const getSlideWidth = React.useCallback((index = 0) => {
     const element = slideRefs.current[index];
     if (!element) return 0;
-    return Math.round(element.getBoundingClientRect().width);
-  };
+    return element.getBoundingClientRect().width;
+  }, []);
 
-  const next = () => {
-    if (isAnimating || queue.length <= 1) return;
+  const getTrackPosition = React.useCallback((index = 0) => {
+    let position = 0;
+    for (let i = 0; i < index; i += 1) {
+      position += getSlideWidth(i);
+    }
+    return position;
+  }, [getSlideWidth]);
 
-    const shift = getSlideWidth(0);
-    if (!shift) return;
+  useEffect(() => {
+    if (previousSlidesSignatureRef.current === slidesSignature) return;
+    previousSlidesSignatureRef.current = slidesSignature;
 
-    pendingActionRef.current = "next";
-    setIsAnimating(true);
-    setTransitionEnabled(true);
-    setTranslateX(-shift);
-  };
-
-  const prev = () => {
-    if (isAnimating || queue.length <= 1) return;
-
-    const lastIndex = queue.length - 1;
-    const shift = getSlideWidth(lastIndex);
-    if (!shift) return;
-
-    const lastSlide = queue[lastIndex];
-    const rotated = [lastSlide, ...queue.slice(0, lastIndex)];
-
-    pendingActionRef.current = "prev";
-    setIsAnimating(true);
+    const loopQueue = buildLoopQueue(slides);
+    const baseCount = slides.length;
+    trackIndexRef.current = baseCount > 1 ? baseCount : 0;
+    setQueue(loopQueue);
+    setLabelSlide(slides[0] ?? null);
     setTransitionEnabled(false);
-    setQueue(rotated);
-    setLabelSlide(lastSlide);
-    setTranslateX(-shift);
+    setIsAnimating(false);
+    pendingActionRef.current = null;
+
+    slides.forEach((slide) => {
+      if (!slide?.src) return;
+      const image = new window.Image();
+      image.src = slide.src;
+    });
 
     requestAnimationFrame(() => {
       requestAnimationFrame(() => {
+        const position = getTrackPosition(trackIndexRef.current);
+        setTranslateX(position ? -position : 0);
         setTransitionEnabled(true);
-        setTranslateX(0);
       });
     });
-  };
+  }, [slidesSignature, slides, getTrackPosition]);
+
+  useEffect(() => {
+    const updateMobileState = () => {
+      setIsMobile(window.innerWidth < 768);
+      requestAnimationFrame(() => {
+        setTransitionEnabled(false);
+        const position = getTrackPosition(trackIndexRef.current);
+        setTranslateX(position ? -position : 0);
+        requestAnimationFrame(() => setTransitionEnabled(true));
+      });
+    };
+    updateMobileState();
+    window.addEventListener("resize", updateMobileState);
+    return () => window.removeEventListener("resize", updateMobileState);
+  }, [getTrackPosition]);
+
+  const next = React.useCallback(() => {
+    if (isAnimating || slides.length <= 1) return;
+
+    const targetIndex = trackIndexRef.current + 1;
+    const targetPosition = getTrackPosition(targetIndex);
+    if (!targetPosition) return;
+
+    pendingActionRef.current = "next";
+    trackIndexRef.current = targetIndex;
+    setIsAnimating(true);
+    setTransitionEnabled(true);
+    setTranslateX(-targetPosition);
+  }, [isAnimating, slides.length, getTrackPosition]);
+
+  const prev = React.useCallback(() => {
+    if (isAnimating || slides.length <= 1) return;
+
+    const targetIndex = trackIndexRef.current - 1;
+    const targetPosition = getTrackPosition(targetIndex);
+    if (!targetPosition && targetIndex !== 0) return;
+
+    pendingActionRef.current = "prev";
+    trackIndexRef.current = targetIndex;
+    setIsAnimating(true);
+    setTransitionEnabled(true);
+    setTranslateX(targetIndex === 0 ? 0 : -targetPosition);
+  }, [isAnimating, slides.length, getTrackPosition]);
 
   useEffect(() => {
     if (!autorun || paused || isAnimating) return;
@@ -99,7 +131,7 @@ export default function ImageSlider({
         clearInterval(autoplayRef.current);
       }
     };
-  }, [autorun, paused, delay, isAnimating, queue.length]);
+  }, [autorun, paused, delay, isAnimating, queue.length, next]);
 
   useEffect(() => {
     const onKey = (e) => {
@@ -109,34 +141,32 @@ export default function ImageSlider({
 
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [queue.length, isAnimating]);
+  }, [next, prev]);
 
   const handleTrackTransitionEnd = (event) => {
     if (event.target !== event.currentTarget) return;
 
-    if (pendingActionRef.current === "next") {
-      setQueue((currentQueue) => {
-        if (currentQueue.length <= 1) return currentQueue;
-        const [first, ...rest] = currentQueue;
-        const rotated = [...rest, first];
-        setLabelSlide(rotated[0] ?? null);
-        return rotated;
-      });
-      setTransitionEnabled(false);
-      setTranslateX(0);
-      setIsAnimating(false);
-      pendingActionRef.current = null;
+    if (pendingActionRef.current !== "next" && pendingActionRef.current !== "prev") return;
 
-      requestAnimationFrame(() => {
-        requestAnimationFrame(() => setTransitionEnabled(true));
-      });
-      return;
+    const baseCount = slides.length;
+    let normalizedIndex = trackIndexRef.current;
+    if (baseCount > 1) {
+      if (normalizedIndex >= baseCount * 2) normalizedIndex -= baseCount;
+      if (normalizedIndex < baseCount) normalizedIndex += baseCount;
     }
 
-    if (pendingActionRef.current === "prev") {
-      setIsAnimating(false);
-      pendingActionRef.current = null;
-    }
+    trackIndexRef.current = normalizedIndex;
+    const logicalIndex = baseCount > 0 ? normalizedIndex % baseCount : 0;
+    setLabelSlide(slides[logicalIndex] ?? null);
+    setTransitionEnabled(false);
+    const normalizedPosition = getTrackPosition(normalizedIndex);
+    setTranslateX(normalizedPosition ? -normalizedPosition : 0);
+    setIsAnimating(false);
+    pendingActionRef.current = null;
+
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => setTransitionEnabled(true));
+    });
   };
 
   return (
@@ -168,13 +198,14 @@ export default function ImageSlider({
           className="flex items-stretch will-change-transform"
           onTransitionEnd={handleTrackTransitionEnd}
           style={{
-            transform: `translateX(${translateX}px)`,
+            transform: `translate3d(${translateX}px, 0, 0)`,
             transition: transitionEnabled ? "transform 500ms ease-in-out" : "none",
+            backfaceVisibility: "hidden",
           }}
         >
           {queue.map((slide, index) => (
             <div
-              key={`${slide.src}-${index}`}
+              key={`${slide.src || "slide"}-${Math.floor(index / slides.length)}-${index % slides.length}`}
               ref={(el) => (slideRefs.current[index] = el)}
               className="flex-shrink-0 flex items-stretch justify-start overflow-hidden w-auto"
               style={{ height: sliderHeightValue }}
@@ -182,8 +213,9 @@ export default function ImageSlider({
               <img
                 src={slide.src}
                 alt={`${slide.label} view`}
-                loading={index === 0 ? "eager" : "lazy"}
-                decoding="async"
+                loading="eager"
+                decoding="sync"
+                draggable={false}
                 className="block h-full w-auto max-w-none object-contain"
               />
             </div>

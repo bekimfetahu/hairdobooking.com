@@ -715,32 +715,50 @@ export default function ServiceNameSearchClient({
     return () => document.removeEventListener("mousedown", handleClick);
   }, []);
 
-  // Infinite scroll observer
+  // Infinite scroll observer for the main browser viewport
   React.useEffect(() => {
     if (!hasMore || isLoadingMore || loading) return;
 
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries[0].isIntersecting && hasMore && !isLoadingMore && !loading) {
-          void fetchVenues({
-            page: currentPage + 1,
-            append: true,
-          });
-        }
-      },
-      { threshold: 0.1 }
-    );
+    const sentinel = loadMoreRef.current;
+    if (!sentinel) return;
 
-    // Store ref in local variable to avoid stale closure in cleanup
-    const currentLoadMoreRef = loadMoreRef.current;
-    if (currentLoadMoreRef) {
-      observer.observe(currentLoadMoreRef);
+    let observer = null;
+    const startObserving = () => {
+      if (observer) return;
+      observer = new IntersectionObserver(
+        (entries) => {
+          if (entries[0].isIntersecting && hasMore && !isLoadingMore && !loading) {
+            void fetchVenues({
+              page: currentPage + 1,
+              append: true,
+            });
+          }
+        },
+        { root: null, rootMargin: "200px 0px", threshold: 0.1 }
+      );
+      observer.observe(sentinel);
+    };
+
+    const onUserIntent = () => {
+      startObserving();
+      window.removeEventListener("scroll", onUserIntent);
+      window.removeEventListener("wheel", onUserIntent);
+      window.removeEventListener("touchstart", onUserIntent);
+    };
+
+    if (window.scrollY > 0) {
+      startObserving();
+    } else {
+      window.addEventListener("scroll", onUserIntent, { passive: true });
+      window.addEventListener("wheel", onUserIntent, { passive: true });
+      window.addEventListener("touchstart", onUserIntent, { passive: true });
     }
 
     return () => {
-      if (currentLoadMoreRef) {
-        observer.unobserve(currentLoadMoreRef);
-      }
+      window.removeEventListener("scroll", onUserIntent);
+      window.removeEventListener("wheel", onUserIntent);
+      window.removeEventListener("touchstart", onUserIntent);
+      if (observer) observer.disconnect();
     };
   }, [hasMore, isLoadingMore, loading, currentPage, fetchVenues]);
 
@@ -1005,7 +1023,7 @@ export default function ServiceNameSearchClient({
   };
 
   return (
-    <div className="relative w-full min-h-screen overflow-hidden pt-2 pb-0 md:pt-4">
+    <div className="relative w-full min-h-screen pt-2 pb-0 md:pt-4">
       {/* Full-width search bar */}
       <div className="relative w-full flex justify-center px-5 sm:px-6 pb-4 z-30">
         <div className="max-w-4xl w-full">
@@ -1554,9 +1572,9 @@ export default function ServiceNameSearchClient({
 
       {/* Layout: Grid results when map hidden, List+Map when map shown */}
       {activeServiceName && (
-        <div className="flex flex-1 overflow-hidden h-[calc(100vh-200px)] relative">
+        <div className={showMap ? "flex items-start relative w-full" : "relative w-full"}>
           {/* Results Column: Grid layout (when map hidden) or List layout (when map shown) */}
-          <div className={showMap ? "flex-1 md:flex-none md:w-1/2 overflow-y-auto pl-0 pr-4 py-4" : "w-full overflow-y-auto px-0 py-4"}>
+          <div className={showMap ? "flex-1 md:flex-none md:w-1/2 pl-0 md:pr-4 py-4" : "w-full px-0 py-4"}>
             <div className={showMap ? "max-w-2xl mx-auto" : ""}>
               <VenueSearchResultsList
                 venues={venues}
@@ -1580,7 +1598,7 @@ export default function ServiceNameSearchClient({
 
           {/* Map Column: Shows when map is enabled */}
           {showMap && (
-            <div className="hidden md:block w-1/2 bg-white border-l border-gray-200 h-full overflow-hidden">
+            <div className="hidden md:block sticky top-4 w-1/2 h-[calc(100vh-2rem)] bg-white border-l border-gray-200 overflow-hidden">
               {(mapsReady || (typeof window !== 'undefined' && window?.google?.maps)) && venues.length > 0 ? (
                 <VenueMap
                   venues={venues}

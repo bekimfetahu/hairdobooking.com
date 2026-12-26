@@ -342,8 +342,6 @@ export default function SalonSearchClient({
   const router = useRouter();
   const searchParams = useSearchParams();
 
-  const scrollContainerRef = React.useRef(null);
-
   const {
     displayedVenues,
     totalVenues,
@@ -366,87 +364,56 @@ export default function SalonSearchClient({
     initialLocationLon,
     initialDistance,
     initialQuery: searchParams?.get('q') || '',
-    scrollContainerRef,
   });
 
-  // Infinite-scroll observer: observe sentinel within the scroll container and trigger loadMore
+  // Observe the sentinel against the browser viewport so the main page scroller
+  // drives pagination instead of a nested result scroller.
   React.useEffect(() => {
     if (!hasMore || loading) return;
     const sentinel = loadMoreRef?.current;
-    const rootEl = scrollContainerRef?.current || null;
     if (!sentinel) return;
-    // Defer observing until user intent (scroll/wheel/touch) to avoid
-    // auto-loading page 2 immediately after SSR hydration.
+
     let observer = null;
-    let scrollListener = null;
     const startObserving = () => {
       if (observer) return;
       observer = new IntersectionObserver(
         (entries) => {
           if (entries[0].isIntersecting && hasMore && !loading) {
-            // eslint-disable-next-line no-console
             console.debug('[SalonSearchClient] sentinel intersecting, loading more');
             void loadMore();
           }
         },
-        { threshold: 0.1, root: rootEl }
+        { root: null, rootMargin: "200px 0px", threshold: 0.1 }
       );
       try { observer.observe(sentinel); } catch (e) {}
     };
 
-    // If root exists, wait for user intent: scroll, wheel, or touchstart.
-    // Also start immediately if container is already scrolled (user previously scrolled).
-    let intentListener = null;
-    if (rootEl) {
-      const onIntent = () => {
-        startObserving();
-        try { rootEl.removeEventListener('scroll', onIntent); } catch (e) {}
-        try { rootEl.removeEventListener('wheel', onIntent); } catch (e) {}
-        try { rootEl.removeEventListener('touchstart', onIntent); } catch (e) {}
-      };
+    const onUserIntent = () => {
+      startObserving();
+      window.removeEventListener("scroll", onUserIntent);
+      window.removeEventListener("wheel", onUserIntent);
+      window.removeEventListener("touchstart", onUserIntent);
+    };
 
-      // If user already scrolled the container before effect ran, start observing now
-      try {
-        if (rootEl.scrollTop && rootEl.scrollTop > 0) {
-          startObserving();
-        } else {
-          rootEl.addEventListener('scroll', onIntent, { passive: true });
-          rootEl.addEventListener('wheel', onIntent, { passive: true });
-          rootEl.addEventListener('touchstart', onIntent, { passive: true });
-          intentListener = onIntent;
-        }
-      } catch (e) {
-        // Fallback: start observing
-        startObserving();
-      }
+    // Avoid starting a page fetch purely during initial hydration.
+    if (window.scrollY > 0) {
+      startObserving();
     } else {
-      // No root (fallback to viewport) — start observing only after wheel/touch on window
-      const onWindowIntent = () => {
-        startObserving();
-        try { window.removeEventListener('wheel', onWindowIntent); } catch (e) {}
-        try { window.removeEventListener('touchstart', onWindowIntent); } catch (e) {}
-      };
-      window.addEventListener('wheel', onWindowIntent, { passive: true });
-      window.addEventListener('touchstart', onWindowIntent, { passive: true });
-      intentListener = onWindowIntent;
+      window.addEventListener("scroll", onUserIntent, { passive: true });
+      window.addEventListener("wheel", onUserIntent, { passive: true });
+      window.addEventListener("touchstart", onUserIntent, { passive: true });
     }
 
     return () => {
-      if (rootEl && intentListener) {
-        try { rootEl.removeEventListener('scroll', intentListener); } catch (e) {}
-        try { rootEl.removeEventListener('wheel', intentListener); } catch (e) {}
-        try { rootEl.removeEventListener('touchstart', intentListener); } catch (e) {}
-      }
-      if (!rootEl && intentListener) {
-        try { window.removeEventListener('wheel', intentListener); } catch (e) {}
-        try { window.removeEventListener('touchstart', intentListener); } catch (e) {}
-      }
+      window.removeEventListener("scroll", onUserIntent);
+      window.removeEventListener("wheel", onUserIntent);
+      window.removeEventListener("touchstart", onUserIntent);
       if (observer) {
         try { observer.unobserve(sentinel); } catch (e) {}
         try { observer.disconnect(); } catch (e) {}
       }
     };
-  }, [hasMore, loading, loadMoreRef, scrollContainerRef, loadMore]);
+  }, [hasMore, loading, loadMoreRef, loadMore]);
 
   const [showMap, setShowMap] = React.useState(false);
   const [showMobileMap, setShowMobileMap] = React.useState(false);
@@ -512,7 +479,7 @@ export default function SalonSearchClient({
   };
 
   return (
-    <div className="relative w-full h-screen overflow-hidden pt-2 pb-0 md:pt-4 flex flex-col">
+    <div className="relative w-full min-h-screen pt-2 pb-0 md:pt-4 flex flex-col">
       {/* Full-width search bar */}
       <div className="relative w-full flex justify-center px-5 sm:px-6 pb-4 z-30 flex-shrink-0">
         <div className="max-w-4xl w-full">
@@ -641,11 +608,11 @@ export default function SalonSearchClient({
         />
       </div>
 
-      {/* Main content section - takes remaining space */}
-      <section className="flex flex-1 overflow-hidden relative w-full">
+      {/* Main content section */}
+      <section className="relative w-full">
         {/* Salons Results View - Full width when map is hidden */}
         {!showMap && (
-                   <div ref={scrollContainerRef} className="w-full h-full overflow-y-auto relative show-scrollbar">
+          <div className="w-full relative">
             <div className="container mx-auto pl-0 pr-0 sm:pr-1 py-4">
               {/* Show skeletons while loading and no venues yet */}
               {loading && displayedVenues.length === 0 ? (
@@ -687,7 +654,7 @@ export default function SalonSearchClient({
 
         {/* Map View - Full screen when map is shown */}
         {showMap && (
-          <div className="container mx-auto pl-0 pr-1 sm:pr-1 w-full h-full overflow-hidden flex flex-col">
+          <div className="container mx-auto pl-0 pr-1 sm:pr-1 w-full h-[calc(100vh-220px)] min-h-[420px] overflow-hidden flex flex-col">
             {/* Map Container */}
             {(mapsReady || (typeof window !== 'undefined' && window?.google?.maps)) ? (
               <div className="flex-1 w-full overflow-hidden border border-gray-200 rounded-md">
