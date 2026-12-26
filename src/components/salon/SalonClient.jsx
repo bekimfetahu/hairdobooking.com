@@ -1995,6 +1995,66 @@ function InnerSalonClient({
                         </div>
                       </div>
                     )}
+
+                    {/* Voucher - available once service and professional are selected */}
+                    {!rescheduleContext && selectedProfessional && (
+                      <div className="flex items-start gap-4 py-4 first:pt-0 last:pb-0">
+                        <div className="mt-0.5 flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg bg-emerald-100 text-emerald-600">
+                          <span className="text-sm font-bold">%</span>
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          {!selectedVoucher ? (
+                            <div className="flex gap-2">
+                              <input
+                                type="text"
+                                value={voucherCode}
+                                onChange={(e) => dispatch(setVoucherCode({ slug, code: e.target.value }))}
+                                placeholder="Have voucher?"
+                                className="min-w-0 flex-1 rounded-md border border-black/10 bg-neutral-50 px-3 py-2 text-xs text-neutral-900 placeholder:text-neutral-400 focus:border-black/30 focus:outline-none focus:ring-0"
+                              />
+                              <button
+                                type="button"
+                                onClick={handleApplyVoucher}
+                                disabled={voucherValidating || !voucherCode.trim()}
+                                className="px-3 py-2 bg-black text-white rounded-md text-xs font-semibold hover:bg-neutral-800 disabled:opacity-60 disabled:cursor-not-allowed transition-colors"
+                              >
+                                {voucherValidating ? "Checking..." : "Apply"}
+                              </button>
+                            </div>
+                          ) : (
+                            <div className="border border-emerald-300 bg-emerald-50 rounded-md p-3">
+                              <div className="flex items-center justify-between gap-3">
+                                <div className="text-sm">
+                                  <p className="font-semibold text-emerald-900">{selectedVoucher.code}</p>
+                                  <p className="text-xs text-emerald-700 mt-0.5">
+                                    {selectedVoucher.discount_type === "percent"
+                                      ? `${selectedVoucher.discount_value}% off`
+                                      : `$${parseFloat(selectedVoucher.discount_value).toFixed(2)} off`}
+                                  </p>
+                                </div>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    dispatch(setSelectedVoucher({ slug, voucher: null }));
+                                    localStorage.removeItem(`voucher_${slug}`);
+                                    dispatch(setVoucherCode({ slug, code: "" }));
+                                  }}
+                                  className="text-emerald-700 hover:text-emerald-900 text-sm"
+                                >
+                                  Remove
+                                </button>
+                              </div>
+                            </div>
+                          )}
+                          {voucherError && (
+                            <div className="mt-2 text-xs text-red-700 bg-red-50 border border-red-200 rounded-md p-2">
+                              {voucherError}
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    )}
+
                     {/* Price - selected professional price, with voucher discount reflected */}
                     {selectedProfessional && (currentProfessionalPrice !== null || minProfessionalPrice !== null) && (
                       <div className="flex items-start gap-4 py-4 first:pt-0 last:pb-0">
@@ -2111,59 +2171,6 @@ function InnerSalonClient({
                           rows={3}
                           className="w-full rounded-md border border-black/10 bg-neutral-50 px-3 py-2 text-xs text-neutral-900 placeholder:text-neutral-400 focus:border-black/30 focus:outline-none focus:ring-0"
                         />
-
-                        {/* Voucher section */}
-                        {!selectedVoucher && (
-                          <div className="flex gap-2">
-                            <input
-                              type="text"
-                              value={voucherCode}
-                              onChange={(e) => dispatch(setVoucherCode({ slug, code: e.target.value }))}
-                              placeholder="Have voucher?"
-                              className="flex-1 rounded-md border border-black/10 bg-neutral-50 px-3 py-2 text-xs text-neutral-900 placeholder:text-neutral-400 focus:border-black/30 focus:outline-none focus:ring-0"
-                            />
-                            <button
-                              onClick={handleApplyVoucher}
-                              disabled={voucherValidating || !voucherCode.trim()}
-                              className="px-3 py-2 bg-black text-white rounded-md text-xs font-semibold hover:bg-neutral-800 disabled:opacity-60 disabled:cursor-not-allowed transition-colors"
-                            >
-                              {voucherValidating ? "Checking..." : "Apply"}
-                            </button>
-                          </div>
-                        )}
-
-                        {/* Selected voucher display */}
-                        {selectedVoucher && (
-                          <div className="border border-emerald-300 bg-emerald-50 rounded-md p-3">
-                            <div className="flex items-center justify-between">
-                              <div className="text-sm">
-                                <p className="font-semibold text-emerald-900">{selectedVoucher.code}</p>
-                                <p className="text-xs text-emerald-700 mt-0.5">
-                                  {selectedVoucher.discount_type === "percent"
-                                    ? `${selectedVoucher.discount_value}% off`
-                                    : `$${parseFloat(selectedVoucher.discount_value).toFixed(2)} off`}
-                                </p>
-                              </div>
-                              <button
-                                onClick={() => {
-                                  dispatch(setSelectedVoucher({ slug, voucher: null }));
-                                  localStorage.removeItem(`voucher_${slug}`);
-                                  dispatch(setVoucherCode({ slug, code: "" }));
-                                }}
-                                className="text-emerald-600 hover:text-emerald-800 text-sm font-semibold"
-                              >
-                                Remove
-                              </button>
-                            </div>
-                          </div>
-                        )}
-
-                        {/* Voucher error */}
-                        {voucherError && (
-                          <div className="text-xs text-red-700 bg-red-50 border border-red-200 rounded-md p-2">
-                            {voucherError}
-                          </div>
-                        )}
 
                         {bookingSuccess && (
                           <div className="mt-2 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm font-medium text-emerald-700 flex items-start gap-2">
