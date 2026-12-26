@@ -51,6 +51,13 @@ import {
   clearBooking,
 } from "@/store/slices/bookingSlice";
 
+const minorUnitFactor = (currency) => {
+  const normalized = String(currency || 'GBP').toUpperCase();
+  if (['BHD', 'IQD', 'JOD', 'KWD', 'OMR', 'TND'].includes(normalized)) return 1000;
+  if (['BIF', 'CLP', 'DJF', 'GNF', 'JPY', 'KMF', 'KRW', 'MGA', 'PYG', 'RWF', 'UGX', 'VND', 'VUV', 'XAF', 'XOF', 'XPF'].includes(normalized)) return 1;
+  return 100;
+};
+
 const TIME_GROUPS = [
   { key: "morning", label: "Morning", start: 0, end: 719 },
   { key: "midday", label: "Midday", start: 720, end: 899 },
@@ -222,6 +229,9 @@ function InnerSalonClient({
     dispatch(setProfessional({ slug, uuid: rescheduleContext.employee_uuid }));
     dispatch(setDate({ slug, date: rescheduleContext.local_date }));
     dispatch(setTime({ slug, time: rescheduleContext.from_time }));
+    if (rescheduleContext.voucher) {
+      dispatch(setSelectedVoucher({ slug, voucher: rescheduleContext.voucher }));
+    }
     dispatch(setServiceOpen({ slug, open: false }));
     dispatch(setProfessionalOpen({ slug, open: false }));
     dispatch(setTimeOpen({ slug, open: true }));
@@ -626,6 +636,11 @@ function InnerSalonClient({
   const selectedTimeSlot = useMemo(() => timeSlots.find((slot) => (slot?.value ?? slot) === selectedTime) || null, [timeSlots, selectedTime]);
 
   const voucherDiscountAmount = useMemo(() => {
+    if (rescheduleContext?.payment_breakdown?.voucher_discount_cents != null) {
+      const currency = rescheduleContext.payment_breakdown.payment_currency || 'GBP';
+      return Number(rescheduleContext.payment_breakdown.voucher_discount_cents) / minorUnitFactor(currency);
+    }
+
     if (!selectedVoucher || currentProfessionalPrice === null || Number.isNaN(currentProfessionalPrice)) return 0;
 
     if (selectedVoucher.discount_type === "percent") {
@@ -633,7 +648,7 @@ function InnerSalonClient({
     }
 
     return Number(selectedVoucher.discount_value || 0);
-  }, [currentProfessionalPrice, selectedVoucher]);
+  }, [currentProfessionalPrice, selectedVoucher, rescheduleContext]);
 
   const finalProfessionalPrice = useMemo(() => {
     if (currentProfessionalPrice === null || Number.isNaN(currentProfessionalPrice)) return null;
@@ -642,6 +657,11 @@ function InnerSalonClient({
 
   const bookingPayment = useMemo(() => {
     const servicePrice = finalProfessionalPrice ?? currentProfessionalPrice ?? minProfessionalPrice ?? 0;
+    const rescheduleCurrency = rescheduleContext?.payment_breakdown?.payment_currency || 'GBP';
+    const rescheduleOriginalServicePrice = rescheduleContext?.payment_breakdown?.original_service_price_cents != null
+      ? Number(rescheduleContext.payment_breakdown.original_service_price_cents) / minorUnitFactor(rescheduleCurrency)
+      : null;
+    const originalServicePrice = rescheduleOriginalServicePrice ?? currentProfessionalPrice ?? 0;
     const policy = salon?.venue?.marketplace_payment_policy
       || ({ 1: 'full', 2: 'percentage', 3: 'fixed' }[Number(salon?.venue?.marketplace_option)] ?? 'full');
     const percentage = Number(salon?.venue?.marketplace_deposit_percentage);
@@ -652,7 +672,7 @@ function InnerSalonClient({
       return {
         policy,
         percentage,
-        originalServicePrice: currentProfessionalPrice ?? 0,
+        originalServicePrice,
         voucherDiscountAmount,
         finalServicePrice: servicePrice,
         onlineAmount,
@@ -665,7 +685,7 @@ function InnerSalonClient({
       return {
         policy,
         fixedDeposit,
-        originalServicePrice: currentProfessionalPrice ?? 0,
+        originalServicePrice,
         voucherDiscountAmount,
         finalServicePrice: servicePrice,
         onlineAmount,
@@ -675,13 +695,13 @@ function InnerSalonClient({
 
     return {
       policy: 'full',
-      originalServicePrice: currentProfessionalPrice ?? 0,
+      originalServicePrice,
       voucherDiscountAmount,
       finalServicePrice: servicePrice,
       onlineAmount: servicePrice,
       remainingAmount: 0,
     };
-  }, [currentProfessionalPrice, finalProfessionalPrice, minProfessionalPrice, salon]);
+  }, [currentProfessionalPrice, finalProfessionalPrice, minProfessionalPrice, salon, rescheduleContext]);
 
   const groupedTimeSlots = useMemo(() => groupTimeSlots(timeSlots), [timeSlots]);
 

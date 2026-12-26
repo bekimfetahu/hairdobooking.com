@@ -104,9 +104,11 @@ export default function ScopeAppointmentsClient({ scope = 'upcoming' }) {
     const service = appt?.service?.display_name || appt?.service?.name || 'Service';
     const venue = appt?.venue?.name || '';
     const professional = appt?.employee?.full_name || '';
-    const status = appt?.appointment_state?.name ||
+    const status = appt?.status ||
+      appt?.appointment_state?.name ||
+      (Number(appt?.active) === 0 ? 'Cancelled' :
       (appt?.appointment_state_id === 6 ? 'Reserved' :
-      appt?.appointment_state_id === 1 ? 'Booked' : 'Unknown');
+      appt?.appointment_state_id === 1 ? 'Booked' : 'Unknown'));
     const requiresPayment = !!(appt?.requires_payment || appt?.appointment_detail?.requires_payment);
     const isReserved = appt?.appointment_state_id === 6 || String(appt?.appointment_state?.name || '').toLowerCase() === 'reserved';
     const paymentPending = isReserved && requiresPayment &&
@@ -115,13 +117,41 @@ export default function ScopeAppointmentsClient({ scope = 'upcoming' }) {
     const isPaid = ['paid', 'succeeded', 'completed', 'confirmed'].includes(paymentStatus);
     const paymentAmount = formatPayment(appt?.payment?.amount, appt?.payment?.currency);
     const remainingVenueAmount = Number(appt?.payment_breakdown?.remaining_amount_cents || 0);
+    const paymentCurrency = appt?.payment_breakdown?.payment_currency || appt?.payment?.currency || 'GBP';
+    const refundStatus = String(appt?.refund?.status || 'none').toLowerCase();
+    const refundAmountCents = Number(appt?.refund?.amount_cents || 0);
+    const refundCurrency = appt?.refund?.currency || paymentCurrency;
+    const hasRefundInfo = refundAmountCents > 0 || ['pending', 'failed', 'cancelled', 'canceled'].includes(refundStatus);
+    const refundLabel = refundStatus === 'pending'
+      ? 'Refund pending'
+      : refundStatus === 'failed'
+        ? 'Refund failed'
+        : refundStatus === 'cancelled' || refundStatus === 'canceled'
+          ? 'Refund cancelled'
+          : 'Refunded';
+    const minorUnitFactor = ['BHD', 'IQD', 'JOD', 'KWD', 'OMR', 'TND'].includes(String(paymentCurrency).toUpperCase())
+      ? 1000
+      : ['BIF', 'CLP', 'DJF', 'GNF', 'JPY', 'KMF', 'KRW', 'MGA', 'PYG', 'RWF', 'UGX', 'VND', 'VUV', 'XAF', 'XOF', 'XPF'].includes(String(paymentCurrency).toUpperCase())
+        ? 1
+        : 100;
+    const originalServicePriceCents = Number(appt?.payment_breakdown?.original_service_price_cents || 0);
+    const voucherDiscountCents = Number(appt?.payment_breakdown?.voucher_discount_cents || 0);
+    const discountedServiceTotalCents = Number(
+      appt?.payment_breakdown?.discounted_service_total_cents
+      ?? appt?.payment_breakdown?.service_total_cents
+      ?? 0
+    );
     const address = appt?.venue?.line_address || '';
 
     const apptDate = dateObj || null;
     const isPast = apptDate ? apptDate < new Date(new Date().setHours(0, 0, 0, 0)) : false; // before today
     const isToday = apptDate ? isSameDay(apptDate, new Date()) : false;
-    const canCancel = appt?.can_cancel === true;
-    const canAct = appt?.can_cancel === true;
+    const isCancelled = Number(appt?.active) === 0 ||
+      String(appt?.status || '').toLowerCase() === 'cancelled' ||
+      String(appt?.status || '').toLowerCase() === 'canceled' ||
+      scope === 'cancelled';
+    const canCancel = !isCancelled && appt?.can_cancel === true;
+    const canAct = canCancel;
     const apptUuid = appt.uuid || appt.id;
 
     const cancelHandler = async () => {
@@ -151,8 +181,20 @@ export default function ScopeAppointmentsClient({ scope = 'upcoming' }) {
           const err = await res.json().catch(() => ({}));
           throw new Error(err?.message || 'Failed to cancel appointment');
         }
-        // Optimistically remove
-        setItems((prev) => prev.filter((x) => (x.uuid || x.id) !== apptUuid));
+        // Keep cancelled appointments visible and update their status in place.
+        setItems((prev) => prev.map((x) => (x.uuid || x.id) === apptUuid
+          ? {
+              ...x,
+              active: 0,
+              status: 'Cancelled',
+              can_cancel: false,
+              can_reschedule: false,
+              appointment_state: {
+                ...(x.appointment_state || {}),
+                name: 'Cancelled',
+              },
+            }
+          : x));
         // Refresh current page
         try { await fetchPage(page); } catch (e) { /* ignore */ }
       } catch (e) {
@@ -232,7 +274,25 @@ export default function ScopeAppointmentsClient({ scope = 'upcoming' }) {
               </div>
             </div>
 
-            {isPaid && (
+            {isCancelled && hasRefundInfo && (
+              <div className="flex items-center gap-2">
+                <div className="flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-br from-white to-red-50 text-red-600 shadow-sm border border-red-100">
+                  <Banknote size={16} strokeWidth={1.5} />
+                </div>
+                <div className="min-w-0 text-sm">
+                  <strong className={refundStatus === 'refunded' ? 'text-emerald-700' : 'text-red-700'}>
+                    {refundLabel}
+                  </strong>
+                  {refundAmountCents > 0 && (
+                    <span className="ml-1 text-neutral-600">
+                      — {formatPayment(refundAmountCents, refundCurrency)}
+                    </span>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {isPaid && (!isCancelled || !hasRefundInfo) && (
               <div className="flex items-center gap-2">
                 <div className="flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-br from-white to-emerald-50 text-emerald-600 shadow-sm border border-emerald-100">
                   <Banknote size={16} strokeWidth={1.5} />
@@ -240,10 +300,46 @@ export default function ScopeAppointmentsClient({ scope = 'upcoming' }) {
                 <div className="min-w-0 text-sm">
                   <strong className="text-emerald-700">Paid</strong>
                   {paymentAmount && <span className="ml-1 text-neutral-600">— {paymentAmount}</span>}
-                  {remainingVenueAmount > 0 && (
+                  {!isCancelled && remainingVenueAmount > 0 && (
                     <span className="ml-1 block text-amber-700">
                       {formatPayment(remainingVenueAmount, appt?.payment_breakdown?.payment_currency || appt?.payment?.currency)} remaining at venue
                     </span>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {(originalServicePriceCents > 0 || voucherDiscountCents > 0) && (
+              <div className="flex items-center gap-2">
+                <div className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-white to-neutral-50 text-neutral-600 shadow-sm border border-neutral-200">
+                  <Banknote size={16} strokeWidth={1.5} />
+                </div>
+                <div className="min-w-0 text-sm space-y-0.5">
+                  {(originalServicePriceCents > 0 || discountedServiceTotalCents > 0) && (
+                    <div className="text-neutral-600">
+                      Service price: <strong className="text-neutral-900">
+                        {formatPayment(
+                          originalServicePriceCents > 0
+                            ? originalServicePriceCents
+                            : discountedServiceTotalCents,
+                          paymentCurrency
+                        )}
+                      </strong>
+                    </div>
+                  )}
+                  {voucherDiscountCents > 0 && (
+                    <div className="text-emerald-700">
+                      Voucher discount: <strong>
+                        -{formatPayment(voucherDiscountCents, paymentCurrency)}
+                      </strong>
+                    </div>
+                  )}
+                  {voucherDiscountCents > 0 && discountedServiceTotalCents > 0 && (
+                    <div className="text-neutral-600">
+                      Final service price: <strong className="text-neutral-900">
+                        {formatPayment(discountedServiceTotalCents, paymentCurrency)}
+                      </strong>
+                    </div>
                   )}
                 </div>
               </div>
@@ -255,19 +351,19 @@ export default function ScopeAppointmentsClient({ scope = 'upcoming' }) {
 
         <div className="mt-4 flex flex-col sm:flex-row sm:items-center sm:justify-end gap-2">
           <div className="sm:mr-2">
-            {scope === 'upcoming' && paymentPending && (
+            {!isCancelled && scope === 'upcoming' && paymentPending && (
               <Link href={`/checkout/${encodeURIComponent(apptUuid)}`} className="rounded bg-orange-600 px-3 py-1 text-xs text-white block sm:inline-block">
                 Checkout to complete
               </Link>
             )}
-            {scope === 'upcoming' && requiresPayment && !paymentPending && (
+            {!isCancelled && scope === 'upcoming' && requiresPayment && !paymentPending && (
               <Link href={`/checkout?appointment=${encodeURIComponent(apptUuid)}`} className="rounded bg-primary px-3 py-1 text-xs text-white block sm:inline-block">
                 Pay now
               </Link>
             )}
           </div>
 
-          {!isPast && (
+          {!isPast && !isCancelled && (
             <div className="w-full sm:w-auto flex flex-col sm:flex-row gap-2">
               <button
                 onClick={() => {
