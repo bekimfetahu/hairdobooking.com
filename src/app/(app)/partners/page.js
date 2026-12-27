@@ -161,6 +161,62 @@ export default function PartnerPage() {
                 </div>
             </section>
 
+                        {/* MARKETPLACE */}
+            <section
+                id="marketplace"
+                className="relative overflow-hidden bg-gradient-to-br from-white via-[#fff8f6] to-[#fbe7e4] py-20 text-[#191919] md:py-28"
+            >
+                <div className="pointer-events-none absolute -right-24 -top-24 h-80 w-80 rounded-full bg-red-100/60 blur-3xl" />
+                <div className="pointer-events-none absolute -bottom-32 left-1/3 h-72 w-72 rounded-full bg-[#f5c7c2]/35 blur-3xl" />
+                <div className="mx-auto max-w-6xl px-5 sm:px-6">
+                    <div className="grid gap-14 lg:grid-cols-[0.85fr_1.15fr] lg:items-center">
+                    <div>
+                        <p className="text-xs font-bold uppercase tracking-[0.24em] text-primary">Marketplace discovery</p>
+                        <h2 className="mt-4 text-3xl font-semibold tracking-tight md:text-5xl">
+                            New clients discover you. <span className="text-primary">Great clients stay with you.</span>
+                        </h2>
+                        <p className="mt-6 max-w-xl text-lg leading-8 text-neutral-600">
+                            Be discoverable when clients search the HairdoBooking marketplace, then make future return bookings simpler with the preferred-salon experience.
+                        </p>
+                    </div>
+
+                    <div>
+                        <div className="group relative">
+                            <div className="absolute -inset-4 -z-10 rounded-[2rem] bg-gradient-to-br from-red-100/70 via-white to-rose-50/80 blur-xl" />
+                            <Image
+                                src="/images/search-salon-map.png"
+                                alt="HairdoBooking marketplace search showing salon locations on a map and salon result cards"
+                                width={751}
+                                height={495}
+                                sizes="(min-width: 1024px) 55vw, 100vw"
+                                className="relative h-auto w-full rounded-xl shadow-[0_16px_42px_rgba(208,0,0,0.12)] transition duration-700 group-hover:scale-[1.015]"
+                            />
+                        </div>
+
+                    </div>
+                    </div>
+
+                    <ol className="mt-12 grid gap-4 md:grid-cols-3">
+                        {[
+                            { number: '01', icon: Search, title: 'Discover salon', text: 'Clients search by service, place and salon.' },
+                            { number: '02', icon: Heart, title: 'Choose a preferred salon', text: 'Signed-in clients can set the salon they want to return to.' },
+                            { number: '03', icon: CalendarCheck2, title: 'Book again', text: 'Their preferred salon provides a direct path back to its services and availability.' },
+                        ].map(({ number, icon: Icon, title, text }) => (
+                            <li key={number} className="rounded-2xl border border-red-100 bg-white/90 p-6 shadow-sm backdrop-blur-sm">
+                                <div className="flex items-center justify-between">
+                                    <span className="text-2xl font-light text-primary/40">{number}</span>
+                                    <span className="flex h-11 w-11 items-center justify-center rounded-full bg-red-50 text-primary">
+                                        <Icon className="h-5 w-5" />
+                                    </span>
+                                </div>
+                                <h3 className="mt-6 font-semibold">{title}</h3>
+                                <p className="mt-2 text-sm leading-6 text-neutral-600">{text}</p>
+                            </li>
+                        ))}
+                    </ol>
+                    </div>
+            </section>
+
             {/* WHY HAIRDOBOOKING */}
             <section id="why-hairdobooking" className="bg-[#FAF8F7] py-20 md:py-28">
                 <div className="mx-auto max-w-6xl px-5 sm:px-6">
@@ -338,61 +394,7 @@ export default function PartnerPage() {
                 </div>
             </section>
 
-            {/* MARKETPLACE */}
-            <section
-                id="marketplace"
-                className="relative overflow-hidden bg-gradient-to-br from-white via-[#fff8f6] to-[#fbe7e4] py-20 text-[#191919] md:py-28"
-            >
-                <div className="pointer-events-none absolute -right-24 -top-24 h-80 w-80 rounded-full bg-red-100/60 blur-3xl" />
-                <div className="pointer-events-none absolute -bottom-32 left-1/3 h-72 w-72 rounded-full bg-[#f5c7c2]/35 blur-3xl" />
-                <div className="mx-auto max-w-6xl px-5 sm:px-6">
-                    <div className="grid gap-14 lg:grid-cols-[0.85fr_1.15fr] lg:items-center">
-                    <div>
-                        <p className="text-xs font-bold uppercase tracking-[0.24em] text-primary">Marketplace discovery</p>
-                        <h2 className="mt-4 text-3xl font-semibold tracking-tight md:text-5xl">
-                            New clients discover you. <span className="text-primary">Great clients stay with you.</span>
-                        </h2>
-                        <p className="mt-6 max-w-xl text-lg leading-8 text-neutral-600">
-                            Be discoverable when clients search the HairdoBooking marketplace, then make future return bookings simpler with the preferred-salon experience.
-                        </p>
-                    </div>
 
-                    <div>
-                        <div className="group relative">
-                            <div className="absolute -inset-4 -z-10 rounded-[2rem] bg-gradient-to-br from-red-100/70 via-white to-rose-50/80 blur-xl" />
-                            <Image
-                                src="/images/search-salon-map.png"
-                                alt="HairdoBooking marketplace search showing salon locations on a map and salon result cards"
-                                width={751}
-                                height={495}
-                                sizes="(min-width: 1024px) 55vw, 100vw"
-                                className="relative h-auto w-full rounded-xl shadow-[0_16px_42px_rgba(208,0,0,0.12)] transition duration-700 group-hover:scale-[1.015]"
-                            />
-                        </div>
-
-                    </div>
-                    </div>
-
-                    <ol className="mt-12 grid gap-4 md:grid-cols-3">
-                        {[
-                            { number: '01', icon: Search, title: 'Discover salon', text: 'Clients search by service, place and salon.' },
-                            { number: '02', icon: Heart, title: 'Choose a preferred salon', text: 'Signed-in clients can set the salon they want to return to.' },
-                            { number: '03', icon: CalendarCheck2, title: 'Book again', text: 'Their preferred salon provides a direct path back to its services and availability.' },
-                        ].map(({ number, icon: Icon, title, text }) => (
-                            <li key={number} className="rounded-2xl border border-red-100 bg-white/90 p-6 shadow-sm backdrop-blur-sm">
-                                <div className="flex items-center justify-between">
-                                    <span className="text-2xl font-light text-primary/40">{number}</span>
-                                    <span className="flex h-11 w-11 items-center justify-center rounded-full bg-red-50 text-primary">
-                                        <Icon className="h-5 w-5" />
-                                    </span>
-                                </div>
-                                <h3 className="mt-6 font-semibold">{title}</h3>
-                                <p className="mt-2 text-sm leading-6 text-neutral-600">{text}</p>
-                            </li>
-                        ))}
-                    </ol>
-                    </div>
-            </section>
 
             {/* MARKETPLACE & 24/7 BOOKINGS */}
             <section className="bg-white py-20 md:py-28">
