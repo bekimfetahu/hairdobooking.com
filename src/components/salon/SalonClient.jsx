@@ -1045,6 +1045,13 @@ function InnerSalonClient({
     }
   }, [rescheduleContext, router, selectedDate, selectedTime]);
 
+  const handleCancelReschedule = useCallback(() => {
+    dispatch(clearBooking({ slug }));
+    localStorage.removeItem(`booking_${slug}`);
+    localStorage.removeItem(`voucher_${slug}`);
+    router.push("/my-appointments");
+  }, [dispatch, router, slug]);
+
   const handleBookNow = useCallback(async () => {
     // Keep the current reserved appointment in Redux while the user is retrying the payment.
     // We only clear the stale payment intent details, not the reservation itself, so we do not
@@ -1399,7 +1406,16 @@ function InnerSalonClient({
             <div className="space-y-4 lg:order-1 lg:w-[58%]">
               {rescheduleContext && (
                 <div className="rounded-xl border border-amber-200 bg-amber-50 p-4">
-                  <p className="text-sm font-semibold text-amber-950">Rescheduling your appointment</p>
+                  <div className="flex items-center justify-between gap-3">
+                    <p className="text-sm font-semibold text-amber-950">Rescheduling your appointment</p>
+                    <button
+                      type="button"
+                      onClick={handleCancelReschedule}
+                      className="shrink-0 rounded-full border border-amber-300 bg-white px-3 py-1.5 text-xs font-semibold text-amber-950 shadow-sm transition-colors hover:border-amber-400 hover:bg-amber-100"
+                    >
+                      Cancel Reschedule
+                    </button>
+                  </div>
                 </div>
               )}
 
