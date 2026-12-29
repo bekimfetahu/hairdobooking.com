@@ -15,6 +15,9 @@ export async function DELETE(req, { params }) {
         Authorization: `Bearer ${token}`,
       },
     };
+    if (new URL(req.url).searchParams.get('reservation') === '1') {
+      config.params = { reservation: 1 };
+    }
 
     const response = await laravelApi.delete(`appointments/${appointmentUuid}`, config);
 

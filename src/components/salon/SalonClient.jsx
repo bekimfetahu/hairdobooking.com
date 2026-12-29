@@ -425,7 +425,7 @@ function InnerSalonClient({
       if (result.isConfirmed) {
         try {
           setBookingSubmitting(true);
-          const res = await fetch(`/api/appointments/${reservationUuid}`, { method: 'DELETE' });
+          const res = await fetch(`/api/appointments/${reservationUuid}?reservation=1`, { method: 'DELETE' });
           if (!res.ok) {
             const body = await res.json().catch(() => ({}));
             if (res.status === 404) {
@@ -1134,7 +1134,7 @@ function InnerSalonClient({
       if (result.isConfirmed) {
         try {
           setBookingSubmitting(true);
-          const res = await fetch(`/api/appointments/${reservationUuid}`, { method: 'DELETE' });
+          const res = await fetch(`/api/appointments/${reservationUuid}?reservation=1`, { method: 'DELETE' });
           if (!res.ok) {
             const body = await res.json().catch(() => ({}));
             if (res.status === 404) {
