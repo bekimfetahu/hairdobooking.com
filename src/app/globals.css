@@ -24,11 +24,24 @@
    Some iOS versions apply different rendering for inputs and text-fill causing very light
    appearing text; force inheritance and WebKit text-fill to the site's foreground color. */
 @supports (-webkit-overflow-scrolling: touch) {
-  input, textarea, select, button, [role="button"], [contenteditable] {
+  input, textarea, select, [contenteditable] {
     color: inherit !important;
     -webkit-text-fill-color: inherit !important;
     -webkit-font-smoothing: antialiased !important;
     -moz-osx-font-smoothing: grayscale !important;
+  }
+
+  /* Native buttons must use their own computed text color instead of inheriting
+     the surrounding page foreground. Otherwise iOS can render text-white as dark. */
+  button,
+  a[class*="text-white"],
+  [role="button"][class*="text-white"] {
+    -webkit-text-fill-color: currentColor !important;
+  }
+
+  button {
+    appearance: none;
+    -webkit-appearance: none;
   }
 
   /* Make sure placeholders remain readable (not overly faint) */

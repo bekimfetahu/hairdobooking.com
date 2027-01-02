@@ -2271,6 +2271,7 @@ function InnerSalonClient({
                           onClick={handleBookNow}
                           disabled={bookingSubmitting || !!bookingSuccess}
                           className="mt-3 inline-flex w-full items-center justify-center rounded-full bg-black px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-neutral-800 disabled:cursor-not-allowed disabled:opacity-60"
+                          style={{ color: "#fff", WebkitTextFillColor: "#fff" }}
                         >
                           {bookingSubmitting
                             ? "Booking..."

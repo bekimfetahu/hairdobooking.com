@@ -308,6 +308,7 @@ export default function CheckoutPage({ appointmentUuid: propAppointmentUuid }) {
                       <button
                         className="w-full inline-flex items-center justify-center rounded-full bg-black px-4 py-3 text-sm font-semibold text-white hover:bg-neutral-800"
                         onClick={() => { if (!isPaid) setShowPaymentModal(true); }}
+                        style={{ color: "#fff", WebkitTextFillColor: "#fff" }}
                       >
                         Pay {formatMoney(onlineAmount, currency)} & Confirm Booking
                       </button>
